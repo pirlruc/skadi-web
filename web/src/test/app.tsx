@@ -6,6 +6,7 @@ import { MemoryRouter, useLocation } from "react-router";
 
 import { createApi } from "../api/client.ts";
 import { App } from "../ui/App.tsx";
+import { newClient } from "../ui/context.tsx";
 import { me } from "./data.ts";
 
 interface Call {
@@ -61,6 +62,7 @@ function fakeServer(routes: Routes) {
 }
 
 const place = { current: "" };
+let client = newClient();
 
 function Place() {
   const { pathname, search, hash } = useLocation();
@@ -74,9 +76,10 @@ function Place() {
 export async function open(path: string, routes: Routes = {}) {
   cleanup();
   const server = fakeServer(routes);
+  client = newClient();
   render(
     <MemoryRouter initialEntries={[path]}>
-      <App api={createApi("http://127.0.0.1", server.fetch)} />
+      <App api={createApi("http://127.0.0.1", server.fetch)} client={client} />
       <Place />
     </MemoryRouter>,
   );
@@ -89,16 +92,16 @@ export async function open(path: string, routes: Routes = {}) {
   };
 }
 
-/** Wait until nothing is loading. */
+/** Wait until nothing is loading and no action runs. Encryption can take long on a busy computer. */
 export async function settle(): Promise<void> {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
   });
   await waitFor(() => {
-    if (screen.queryByText("A carregar…")) {
+    if (client.isFetching() + client.isMutating() > 0 || screen.queryByText("A carregar…")) {
       throw new Error("still loading");
     }
-  }, { timeout: 3000 });
+  }, { timeout: 10_000 });
 }
 
 /** Press a button, or follow a link. */

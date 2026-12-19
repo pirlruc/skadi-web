@@ -1,6 +1,6 @@
 /** The client for every page, and the two ways pages use it: read and act. */
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 import type { Api } from "../api/client.ts";
@@ -9,6 +9,11 @@ import { reads } from "../api/queries.ts";
 type Services = { api: Api; read: ReturnType<typeof reads> };
 
 const ServicesContext = createContext<Services | null>(null);
+
+/** Make the store of answers. It lives as long as the page. */
+export function newClient(): QueryClient {
+  return new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } });
+}
 
 /** Give the client to the pages below. */
 export function ServicesProvider({ api, children }: { api: Api; children: ReactNode }) {

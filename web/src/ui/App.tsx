@@ -1,5 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { Outlet, Route, Routes } from "react-router";
 
 import type { Api } from "../api/client.ts";
@@ -31,8 +30,7 @@ import { VaultFrame, VaultPage } from "./vault/VaultPage.tsx";
 import { VaultProvider } from "./vault/VaultProvider.tsx";
 
 /** Every page and its address. Mails and calendar feeds link to some of them. */
-export function App({ api }: { api: Api }) {
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } }));
+export function App({ api, client }: { api: Api; client: QueryClient }) {
   return (
     <QueryClientProvider client={client}>
       <ServicesProvider api={api}>

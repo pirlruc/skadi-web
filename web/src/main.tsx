@@ -4,14 +4,16 @@ import { BrowserRouter } from "react-router";
 
 import { createApi } from "./api/client.ts";
 import { App } from "./ui/App.tsx";
+import { newClient } from "./ui/context.tsx";
 import "./index.css";
 
 const root = document.getElementById("root");
 if (root) {
+  const client = newClient();
   createRoot(root).render(
     <StrictMode>
       <BrowserRouter>
-        <App api={createApi(window.location.origin)} />
+        <App api={createApi(window.location.origin)} client={client} />
       </BrowserRouter>
     </StrictMode>,
   );
