@@ -50,7 +50,9 @@ test("every page fits, is accessible, and breaks no rule of the browser", async 
   const broken: string[] = [];
   page.on("pageerror", (error) => broken.push(error.message));
   page.on("console", (message) => {
-    if (message.type() === "error" && !message.text().includes("tile.openstreetmap.org") && !/status of 40[14]/.test(message.text())) {
+    const { url } = message.location();
+    const tile = URL.canParse(url) && new URL(url).hostname === "tile.openstreetmap.org";
+    if (message.type() === "error" && !tile && !/status of 40[14]/.test(message.text())) {
       broken.push(message.text());
     }
   });
