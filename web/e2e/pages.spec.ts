@@ -44,8 +44,7 @@ async function review(page: Page, name: string): Promise<void> {
   }
 }
 
-test("every page fits, is accessible, and breaks no rule of the browser", async ({ browser }, { project }) => {
-  test.skip(project.name !== "desktop", "The test sets its own widths.");
+test("every page fits, is accessible, and breaks no rule of the browser", async ({ browser }) => {
   test.setTimeout(600_000);
   const page = await person(browser);
   const broken: string[] = [];

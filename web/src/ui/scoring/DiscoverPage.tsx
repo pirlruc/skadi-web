@@ -92,7 +92,7 @@ function Results({ races, ranked, ...settings }: ResultsProps) {
   }
   return (
     <div className="min-w-0 space-y-3">
-      <p role="status" className="text-sm text-soft">{count(races.length, "prova", "provas")}</p>
+      <h2 className="text-sm font-normal text-soft"><span role="status">{count(races.length, "prova", "provas")}</span></h2>
       <ul className="space-y-3">
         {races.slice(0, shown).map((race) => <Candidate key={race.id} race={race} ranked={ranked.get(race.id)} {...settings} />)}
       </ul>

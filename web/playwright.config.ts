@@ -11,6 +11,7 @@ export default defineConfig({
   use: { baseURL: process.env.WEB_URL ?? "http://127.0.0.1:5183", locale: "pt-PT", timezoneId: "Europe/Lisbon", trace: "retain-on-failure" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    // The test of the pages sets its own widths.
+    { name: "mobile", testIgnore: /pages\.spec\.ts/, use: { ...devices["Pixel 7"] } },
   ],
 });

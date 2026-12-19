@@ -125,8 +125,12 @@ test("leaving and deleting the account", async () => {
 });
 
 test("the first page without a team creates one", async () => {
-  const nobody = { ...me(), teams: [] };
-  const app = await open("/", { "GET /auth/me": nobody, "POST /teams": { id: ids.team, name: "Lebres", role: "admin" } });
+  const account = { ...me(), teams: [] as ReturnType<typeof me>["teams"] };
+  const create = () => {
+    account.teams = me("admin").teams;
+    return { id: ids.team, name: "Lebres", role: "admin" };
+  };
+  const app = await open("/", { "GET /auth/me": () => ({ ...account }), "POST /teams": create });
   await see("Olá, Ana");
   fill({ "Nome da equipa": "Lebres" });
   await press("Criar equipa");
