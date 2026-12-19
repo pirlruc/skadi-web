@@ -49,10 +49,11 @@ Pinned reusable workflows: `commondevops` v6.20.1, `containerdevops` 6.17.1, `no
 - The Playwright image in `scripts/e2e.sh` must have the version of `@playwright/test`.
 - BuildKit of Docker 28, which CI uses, gives a folder made by `COPY --chmod` the mode 0755. So the
   Dockerfile copies the folder above `/tmp`.
+- nginx appends to `X-Forwarded-For`. The API counts from the right with `TRUSTED_PROXIES`.
 - The mutation score has no hosted workflow. Run `npx @stryker-mutator/core@8.7.1 run` in `web/`.
 
 ## Recent history
 
-- Wave 1 started on 2026-12-19.
+- Wave 1 started on 2026-12-19 and ends with 1.0.0.
 
 *Last updated: 2026-12-19.*

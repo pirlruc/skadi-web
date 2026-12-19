@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-19
+
+Needs skadi-api 0.1.0 or later.
+
 ### Added
 
 - Accounts, teams, invitations, and roles, on phones and computers, in light and dark.
