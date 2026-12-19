@@ -1,0 +1,45 @@
+/** Tables as text: CSV in and out. */
+
+export type Table = string[][];
+
+const SEPARATORS = ["\t", ";", ","] as const;
+
+/** Choose the separator that the first lines use most. */
+function separatorOf(text: string): string {
+  const head = text.split("\n", 10).join("\n");
+  const counted = SEPARATORS.map((mark) => ({ mark, count: head.split(mark).length }));
+  return counted.reduce((best, item) => (item.count > best.count ? item : best)).mark;
+}
+
+/** Read CSV with commas, semicolons, or tabs. Empty lines are left out. */
+export function readCsv(text: string): Table {
+  const mark = separatorOf(text);
+  const cell = new RegExp(`(?:"((?:[^"]|"")*)"|([^${mark}\\r\\n]*))(${mark}|\\r?\\n|$)`, "g");
+  const table: Table = [];
+  let row: string[] = [];
+  const source = text.replace(/^\uFEFF/, "");
+  for (const [all, quoted, plain, end] of source.matchAll(cell)) {
+    if (!all && row.length === 0) {
+      continue;
+    }
+    row.push((quoted?.replaceAll('""', '"') ?? plain ?? "").trim());
+    if (end !== mark) {
+      table.push(row);
+      row = [];
+    }
+  }
+  return table.filter((cells) => cells.some(Boolean));
+}
+
+const NUMBER = /^[+-]?\d+(?:[.,]\d+)?$/;
+
+/** Keep a spreadsheet from running a value as a formula. Plain numbers stay as they are. */
+function harmless(value: string): string {
+  return /^[=+\-@\t\r]/.test(value) && !NUMBER.test(value) ? `'${value}` : value;
+}
+
+/** Write CSV that a Portuguese spreadsheet opens as a table. */
+export function writeCsv(table: Table): string {
+  const line = (row: string[]) => row.map((value) => `"${harmless(value).replaceAll('"', '""')}"`).join(";");
+  return `\uFEFF${table.map(line).join("\r\n")}\r\n`;
+}

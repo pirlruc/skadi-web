@@ -1,0 +1,179 @@
+# Authored backlog. Schema: https://github.com/pirlruc/github-scaffold/blob/main/docs/issues-schema.md
+
+milestones:
+  - name: Wave 1
+    epics:
+      - id: SKW-001
+        status: done
+        title: Bootstrap the web app
+        overview:
+          problem: Teams need a client that people can open on any phone.
+          goal: A typed app, its image, a pinned API contract, and the org gates.
+        decision: >-
+          In the context of a race planner with one API and several clients, facing contracts
+          that drift apart, we decided a separate repository that pins a release of the API by
+          tag and digest, to achieve a build that fails when the contract changes, accepting a
+          second pull request for a change that touches both.
+        acceptance_criteria:
+          - scripts/check-ci-local.sh runs the same gates as the hosted workflows
+          - npm run contract fails when a contract file is not the one of the pinned release
+          - the image runs without root and with a read-only root
+        guardrail_refs: [CI-008, CI-018, CI-034, DOCKER-PERF-001]
+        tasks:
+          - id: SKW-001-T1
+            status: done
+            title: Add the app skeleton, the image, the callers, and the local gate
+            instructions:
+              files: [web/, docker-compose.yml, .github/workflows/, scripts/]
+            verification: [sh scripts/check-ci-local.sh]
+
+      - id: SKW-002
+        status: done
+        title: Sign in and manage a team
+        overview:
+          problem: Everything else depends on who is asking and for which team.
+          goal: Accounts, invitations, roles, and team settings.
+        decision: >-
+          In the context of people who open the app on shared and old phones, facing stolen
+          tokens, we decided a session cookie that scripts cannot read, to achieve sign-in
+          without a token in the page, accepting a CSRF token on every write.
+        acceptance_criteria:
+          - the token of a mail link is in the fragment, which no server sees
+          - nothing that one account read stays after another signs in
+        tasks:
+          - id: SKW-002-T1
+            status: done
+            title: Add the account and team pages
+            instructions:
+              files: [web/src/ui/account/, web/src/ui/team/]
+            verification: [npm test]
+
+      - id: SKW-003
+        status: done
+        title: Keep personal data in a vault on the device
+        overview:
+          problem: Race registrations need identity data that no server of ours should read.
+          goal: An encrypted vault, and envelopes for one race and a limited time.
+        decision: >-
+          In the context of registrations that an admin does for the team, facing data that a
+          leak would expose for years, we decided encryption in the browser with the protocol of
+          the API, to achieve a server that stores only ciphertext, accepting that a lost
+          passphrase cannot be recovered and that the server could still ship altered code.
+        acceptance_criteria:
+          - the vectors of the protocol pass in TypeScript
+          - a changed, expired, or misplaced envelope does not open
+          - a browser test finds no marked value in the database, the logs, or the mail
+        guardrail_refs: [NODE-TEST-002, NODE-TEST-004]
+        tasks:
+          - id: SKW-003-T1
+            status: done
+            title: Add the vault, sharing, and the access log
+            instructions:
+              files: [web/src/crypto/, web/src/vault/, web/src/ui/vault/]
+            verification: [sh scripts/e2e.sh]
+
+      - id: SKW-004
+        status: done
+        title: Plan a season
+        overview:
+          problem: Dates, prices, and interest are spread over chats and spreadsheets.
+          goal: One page for each race, with the decision of the team and the people who go.
+        decision: >-
+          In the context of athletes who check races on a phone, facing long race pages, we
+          decided one page for each race with the sign-up first, to achieve a sign-up in a few
+          presses, accepting that admins scroll further to their settings.
+        acceptance_criteria:
+          - an athlete sees the price of today, its next rise, and the share of the team
+          - the coming races include those of next year
+        tasks:
+          - id: SKW-004-T1
+            status: done
+            title: Add the season and race pages
+            instructions:
+              files: [web/src/ui/season/, web/src/ui/race/]
+            verification: [npm test]
+
+      - id: SKW-005
+        status: done
+        title: Rank the coming races
+        overview:
+          problem: A team cannot read hundreds of races to choose a few.
+          goal: A ranked list that explains itself, and weights that a team can try.
+        decision: >-
+          In the context of admins who try other weights, facing two scoring engines that could
+          drift, we decided that the API gives parts from 0 to 1 and the browser only multiplies
+          them, to achieve an instant order with one engine, accepting a larger first answer.
+        acceptance_criteria:
+          - the order follows the sliders without a request
+          - the points of the breakdown add up to the score
+        tasks:
+          - id: SKW-005-T1
+            status: done
+            title: Add discovery, scoring rules, and the import of past races
+            instructions:
+              files: [web/src/ranking.ts, web/src/ui/scoring/, web/src/ui/history/]
+            verification: [npm test]
+
+      - id: SKW-006
+        status: done
+        title: Enroll a team
+        overview:
+          problem: An admin copies the data of every athlete by hand.
+          goal: Steps, costs, and a file for the organizer.
+        decision: >-
+          In the context of registration forms that want a spreadsheet, facing a file with
+          personal data, we decided to decrypt and write the file only in the browser of the
+          admin, to achieve an export that the server never sees, accepting that the log of the
+          export is what the browser reports.
+        acceptance_criteria:
+          - the log entry comes before the file
+          - a value that a spreadsheet would run is written as text
+        tasks:
+          - id: SKW-006-T1
+            status: done
+            title: Add enrollments, export, and the budget
+            instructions:
+              files: [web/src/ui/enrollment/, web/src/files.ts, web/src/tables.ts]
+            verification: [npm test]
+
+      - id: SKW-007
+        status: done
+        title: Keep results
+        overview:
+          problem: Results are spread over the sites of timing companies, some of which forbid copying.
+          goal: Results of the team from a file, pasted text, or by hand.
+        decision: >-
+          In the context of result lists with the names of other people, facing their privacy,
+          we decided to read the lists in the browser and send only the rows of the team, to
+          achieve statistics without a copy of the list, accepting that an admin loads the file.
+        acceptance_criteria:
+          - no row of a person outside the team is sent
+          - a doubtful match waits for the athlete
+        tasks:
+          - id: SKW-007-T1
+            status: done
+            title: Add results, matching, and statistics
+            instructions:
+              files: [web/src/resultList.ts, web/src/pdf.ts, web/src/ui/results/, web/src/ui/statistics/]
+            verification: [npm test]
+
+      - id: SKW-008
+        status: done
+        title: Install the app and send notices
+        overview:
+          problem: People miss deadlines when they must open a page to see them.
+          goal: An installable app with push messages and a calendar address.
+        decision: >-
+          In the context of push services of other companies, facing messages that they could
+          read, we decided pushes without content, to achieve notices that tell them nothing,
+          accepting one more request when a push arrives.
+        acceptance_criteria:
+          - the app starts without a connection
+          - no private answer is in a cache
+        tasks:
+          - id: SKW-008-T1
+            status: done
+            title: Add the service worker, the notices, and the calendar address
+            instructions:
+              files: [web/pwa/, web/src/push.ts, web/src/ui/notices/]
+            verification: [sh scripts/e2e.sh]
