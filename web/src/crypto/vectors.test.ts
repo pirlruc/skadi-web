@@ -66,7 +66,13 @@ test("a vault that this client writes can be read again", async () => {
   assert.deepEqual(await openContent(saved, opened), { a: [1, null] });
   await assert.rejects(openContent({ ...saved, revision: 2 }, opened));
   await assert.rejects(openContent({ ...saved, version: 2 as 1 }, opened), /unknown version/);
-  await assert.rejects(wrappingKey("x", { ...own, memory_kib: 1024 }), /not allowed/);
+});
+
+test("a server cannot weaken the passphrase, or make the device run out of memory", async () => {
+  const changes = [{ memory_kib: 65_535 }, { memory_kib: 1_048_577 }, { passes: 2 }, { passes: 11 }, { name: "pbkdf2" as "argon2id" }];
+  for (const change of changes) {
+    await assert.rejects(wrappingKey("x", { ...kdf, ...change }), /not allowed/);
+  }
 });
 
 test("the team key opens for its admin only", async () => {
@@ -123,6 +129,7 @@ test("the audit log is a signed chain", async () => {
   const edited = { ...line, entry: line.entry.replace("opened", "shared") };
   assert.equal(await continues(start, [edited], audit.public_key), null);
   assert.equal(await continues({ sequence: 5, hash: NO_HASH }, [line], audit.public_key), null);
+  assert.equal(await continues(start, [{ ...line, hash: NO_HASH }], audit.public_key), null);
   assert.equal(await continues(start, [{ ...line, signature: toBase64(new Uint8Array(64)) }], audit.public_key), null);
 });
 
