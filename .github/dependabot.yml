@@ -67,6 +67,13 @@ updates:
     directory: /web
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    ignore:
+      # reason: openapi-typescript 7 needs TypeScript 5, and typescript-eslint 8 needs less than 6.1.
+      - dependency-name: "typescript"
+        versions: [">=6"]
+      # reason: the types follow the Node version of the gates and the image build, which is 24.
+      - dependency-name: "@types/node"
+        versions: [">=25"]
     groups:
       security-updates:
         applies-to: security-updates
@@ -75,6 +82,10 @@ updates:
     directory: /web
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    ignore:
+      # reason: stay on the LTS version 24. Move the gates, the image, and the types together.
+      - dependency-name: "node"
+        versions: [">=25"]
     groups:
       security-updates:
         applies-to: security-updates

@@ -7,7 +7,7 @@ import type { Table } from "./tables.ts";
 import { FIELDS } from "./vault/fields.ts";
 
 type Enrollment = Schemas["EnrollmentView"];
-export type Status = Schemas["Status"];
+type Status = Schemas["Status"];
 
 const NEXT: Readonly<Record<Status, readonly Status[]>> = {
   interested: ["approved", "cancelled"],
