@@ -41,6 +41,8 @@ Pinned reusable workflows: `commondevops` v6.20.1, `containerdevops` 6.17.1, `no
 
 ## Known pitfalls
 
+- `ops` checks read the private guardrails repository with the Actions secret `GUARDRAILS_READ_TOKEN`.
+  Dependabot runs cannot see it, so they use the Dependabot secret `DEPENDABOT_GITHUB_TOKEN`.
 - The test runner needs Node 24. The gate uses the container.
 - The Content-Security-Policy forbids blob workers, so the spreadsheet packages are imported from
   their `universal` and `universal-single-thread` entries.
