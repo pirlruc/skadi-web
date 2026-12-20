@@ -58,10 +58,14 @@ Pinned reusable workflows: `commondevops` v6.20.1, `containerdevops` 6.17.1, `no
 
 ## Suggested next work
 
-- Dependabot #18 holds major updates. Its comment says what blocks it and gives an order.
+- Move to TypeScript 7 when `openapi-typescript` and `typescript-eslint` accept it. Then remove its
+  entry under `ignore` in `.github/dependabot.yml`.
+- Move to a newer LTS of Node in one step: the gates, `web/Dockerfile`, `docker-compose.e2e.yml`, the
+  workflow, and `@types/node`. Dependabot skips it until then.
 
 ## Recent history
 
 - Wave 1 started on 2026-12-19 and ends with 1.0.0.
+- 1.0.1 moves to Vite 8, ESLint 10, React Router 8, jsdom 31, and knip 6.
 
 *Last updated: 2026-12-20.*

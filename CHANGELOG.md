@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-20
+
+### Changed
+
+- The app is built with Vite 8 and uses React Router 8 and openapi-fetch 0.17. Nothing changes for
+  the people who use it.
+
 ## [1.0.0] - 2026-12-19
 
 Needs skadi-api 0.1.0 or later.
