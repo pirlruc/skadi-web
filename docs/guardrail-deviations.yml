@@ -8,7 +8,22 @@
 #
 # Being stricter than the org default is always allowed and needs no entry here.
 
-deviations: []
+deviations:
+  - id: WEB-DATA-001
+    why: >-
+      The race page draws its map from the public OpenStreetMap tile server, which is a third
+      party. A tile request tells that server the area that the reader looks at and the reader's
+      address. The app has no tile server of its own, and a map of the race is part of what the
+      team decides with. Mitigation: no tile is requested until the reader presses "Mostrar
+      mapa" on that page, so the reader opts in each time; the Content-Security-Policy allows
+      images from that one tile host and nothing else (no wildcard); the Referrer-Policy is
+      strict-origin-when-cross-origin, so only the origin of the app is sent; no cookie, account
+      value or vault content goes with a tile request; the e2e fixture fails a test that
+      reaches any other host.
+    epic: SKW-010
+    owner: pirlruc
+    approved_by: Engineering Lead
+    review: 2027-06-30
 
 # Parameterized guardrail — the org default is a number and the repo uses a different one.
 # Lowering a gate requires `epic` and `approved_by`.
