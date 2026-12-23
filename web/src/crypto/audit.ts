@@ -48,7 +48,11 @@ async function follows(head: Head, line: AuditLine, publicKey: string): Promise<
 }
 
 /** Check that a page continues the chain. Return the new head, or `null` when it does not. */
-export async function continues(head: Head, lines: AuditLine[], publicKey: string): Promise<Head | null> {
+export async function continues(
+  head: Head,
+  lines: AuditLine[],
+  publicKey: string,
+): Promise<Head | null> {
   let last = head;
   for (const line of lines) {
     if (!(await follows(last, line, publicKey))) {

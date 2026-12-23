@@ -49,6 +49,7 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$ROOT/web:/src" -w /src 
 	npm ci --no-audit --no-fund
 	npm audit --audit-level=high
 	npm run generate:api
+	npm run format:check
 	npm run typecheck
 	npm run lint
 	npm run test:coverage'

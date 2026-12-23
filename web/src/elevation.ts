@@ -26,15 +26,25 @@ export function drawProfile(samples: readonly (readonly [number, number])[]): Pr
     return `${x.toFixed(1)},${y.toFixed(1)}`;
   });
   const area = `0,${CHART.height} ${points.join(" ")} ${CHART.width},${CHART.height}`;
-  return { line: points.join(" "), area, low: Math.round(low), high: Math.round(high), km: last[0] };
+  return {
+    line: points.join(" "),
+    area,
+    low: Math.round(low),
+    high: Math.round(high),
+    km: last[0],
+  };
 }
 
 /** Return the sample nearest to a share of the course. */
-export function sampleAt(samples: readonly (readonly [number, number])[], share: number): readonly [number, number] | null {
+export function sampleAt(
+  samples: readonly (readonly [number, number])[],
+  share: number,
+): readonly [number, number] | null {
   const end = samples.at(-1)?.[0] ?? 0;
   const wanted = Math.min(Math.max(share, 0), 1) * end;
   return samples.reduce<readonly [number, number] | null>(
-    (best, sample) => (best === null || Math.abs(sample[0] - wanted) < Math.abs(best[0] - wanted) ? sample : best),
+    (best, sample) =>
+      best === null || Math.abs(sample[0] - wanted) < Math.abs(best[0] - wanted) ? sample : best,
     null,
   );
 }

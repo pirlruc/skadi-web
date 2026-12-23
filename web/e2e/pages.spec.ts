@@ -1,21 +1,33 @@
 /** Every page: accessibility, width, and errors of the browser, on three screens and in both themes. */
 
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 import writeExcel from "write-excel-file/universal";
 
-import { choose, createTeam, createVault, fillVault, person, press, section, signUp, unlock } from "./people.ts";
+import { expect, expectAccessible, test } from "./fixtures.ts";
+import {
+  choose,
+  createTeam,
+  createVault,
+  fillVault,
+  person,
+  press,
+  section,
+  signUp,
+  unlock,
+} from "./people.ts";
 
-const WIDTHS = [360, 768, 1440];
+const WIDTHS = [320, 360, 768, 1440];
 const SHOTS = process.env.SHOTS;
 
 /** A small PDF with two columns: a year and a race. */
 function racePdf(): Buffer {
   const text = "BT /F1 12 Tf 50 700 Td (2023) Tj 120 0 Td (Corrida do PDF) Tj ET";
   const objects = [
-    "<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+    "<</Type/Catalog/Pages 2 0 R>>",
+    "<</Type/Pages/Kids[3 0 R]/Count 1>>",
     "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
-    `<</Length ${text.length}>>stream\n${text}\nendstream`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+    `<</Length ${text.length}>>stream\n${text}\nendstream`,
+    "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
   ];
   let body = "%PDF-1.4\n";
   const places = objects.map((object, index) => {
@@ -23,7 +35,10 @@ function racePdf(): Buffer {
     body += `${index + 1} 0 obj${object}endobj\n`;
     return `${String(at).padStart(10, "0")} 00000 n \n`;
   });
-  return Buffer.from(`${body}xref\n0 6\n0000000000 65535 f \n${places.join("")}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${body.length}\n%%EOF`, "latin1");
+  return Buffer.from(
+    `${body}xref\n0 6\n0000000000 65535 f \n${places.join("")}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${body.length}\n%%EOF`,
+    "latin1",
+  );
 }
 
 /** Check the page as it is, at every width and in both themes. */
@@ -33,12 +48,18 @@ async function review(page: Page, name: string): Promise<void> {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       const where = `${name} ${width} ${colorScheme}`;
-      const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      // The page stays where the last click left it. The bar on top hides a link of a page that is half scrolled.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const wide = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
       expect.soft(wide, `${where}: wider than the screen`).toBeLessThanOrEqual(0);
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      expect.soft(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(" ")).join(", ")}`), where).toEqual([]);
+      await expectAccessible(page, where);
       if (SHOTS) {
-        await page.screenshot({ path: `${SHOTS}/${name}-${width}-${colorScheme}.png`, fullPage: true });
+        await page.screenshot({
+          path: `${SHOTS}/${name}-${width}-${colorScheme}.png`,
+          fullPage: true,
+        });
       }
     }
   }
@@ -47,15 +68,6 @@ async function review(page: Page, name: string): Promise<void> {
 test("every page fits, is accessible, and breaks no rule of the browser", async ({ browser }) => {
   test.setTimeout(600_000);
   const page = await person(browser);
-  const broken: string[] = [];
-  page.on("pageerror", (error) => broken.push(error.message));
-  page.on("console", (message) => {
-    const { url } = message.location();
-    const tile = URL.canParse(url) && new URL(url).hostname === "tile.openstreetmap.org";
-    if (message.type() === "error" && !tile && !/status of 40[14]/.test(message.text())) {
-      broken.push(message.text());
-    }
-  });
   const visit = async (path: string, name: string, ready: string | RegExp) => {
     await page.goto(path);
     await expect(page.getByText(ready).first()).toBeVisible();
@@ -76,25 +88,43 @@ test("every page fits, is accessible, and breaks no rule of the browser", async 
 
   await test.step("a PDF is read on the device", async () => {
     await page.goto(`${home}/historico`);
-    await page.getByLabel("Ficheiro").setInputFiles({ name: "lista.pdf", mimeType: "application/pdf", buffer: racePdf() });
+    await page
+      .getByLabel("Ficheiro")
+      .setInputFiles({ name: "lista.pdf", mimeType: "application/pdf", buffer: racePdf() });
     await press(page, "Ler tabela");
-    await expect(page.getByRole("textbox", { name: /Prova/ }).first()).toHaveValue("Corrida do PDF");
+    await expect(page.getByRole("textbox", { name: /Prova/ }).first()).toHaveValue(
+      "Corrida do PDF",
+    );
   });
 
   await test.step("a spreadsheet is read on the device", async () => {
     await page.goto(`${home}/historico`);
-    const blob = await writeExcel([["Ano", "Prova", "Atletas", "Avaliação"], [2025, "Trail da Serra Alta", 8, 5], [2024, "Corrida do Rio", 4, 3]].map((row) => row.map((value) => ({ value })))).toBlob();
+    const blob = await writeExcel(
+      [
+        ["Ano", "Prova", "Atletas", "Avaliação"],
+        [2025, "Trail da Serra Alta", 8, 5],
+        [2024, "Corrida do Rio", 4, 3],
+      ].map((row) => row.map((value) => ({ value }))),
+    ).toBlob();
     const buffer = Buffer.from(await blob.arrayBuffer());
-    await page.getByLabel("Ficheiro").setInputFiles({ name: "historico.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer });
+    await page.getByLabel("Ficheiro").setInputFiles({
+      name: "historico.xlsx",
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer,
+    });
     await press(page, "Ler tabela");
-    await expect(page.getByRole("textbox", { name: /Prova/ }).first()).toHaveValue("Trail da Serra Alta");
+    await expect(page.getByRole("textbox", { name: /Prova/ }).first()).toHaveValue(
+      "Trail da Serra Alta",
+    );
     await review(page, "historico-tabela");
     await press(page, /^Importar/);
-    await expect(page.getByText("Importação concluída.")).toBeVisible();
+    await expect(page.locator("#content").getByText("Importação concluída.")).toBeVisible();
     await review(page, "historico");
   });
 
   const race = await choose(page, home, "Trail da Serra Alta");
+  await expect(page.locator(".leaflet-container")).toHaveCount(0);
+  await press(page, "Mostrar mapa");
   await expect(page.locator(".leaflet-container")).toBeVisible();
   await review(page, "prova-escolhida");
   await press(section(page, "Inscrição"), "Quero ir");
@@ -102,7 +132,9 @@ test("every page fits, is accessible, and breaks no rule of the browser", async 
   await press(section(page, "A tua inscrição"), "Partilhar dados");
   await unlock(page);
   await press(section(page, "A tua inscrição"), "Partilhar");
-  await expect(page.getByText(/A equipa já pode abrir os teus dados/)).toBeVisible();
+  await expect(
+    page.locator("#content").getByText(/A equipa já pode abrir os teus dados/),
+  ).toBeVisible();
   await review(page, "prova-inscrita");
   await page.getByRole("link", { name: "Gerir inscrições" }).click();
   await press(page, "Abrir dados");
@@ -123,11 +155,10 @@ test("every page fits, is accessible, and breaks no rule of the browser", async 
   await visit("/cofre/partilhas", "partilhas", "Partilhado agora");
   await page.goto("/cofre/registo");
   await unlock(page);
-  await expect(page.getByText("O registo está completo")).toBeVisible();
+  await expect(page.locator("#content").getByText("O registo está completo")).toBeVisible();
   await review(page, "registo");
   await visit("/avisos", "avisos", "Avisos");
   await visit("/conta", "conta", "Conta");
   await visit("/nao-existe", "nao-existe", "Página não encontrada");
   expect(race).toContain("/provas/");
-  expect(broken).toEqual([]);
 });

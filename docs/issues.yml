@@ -179,7 +179,7 @@ milestones:
             verification: [sh scripts/e2e.sh]
 
       - id: SKW-OPS-001
-        status: open
+        status: done
         title: Move to nodedevops 1.10.0 and delete the copied gate scripts
         overview:
           problem: The workflow pins nodedevops 1.4.0. That release passes when the coverage percentage is missing or not a number, and when a command is empty. scripts/coverage-summary.mjs converts the LCOV report, which nodedevops now reads by itself. The app has a service worker, and no hosted job checks the offline start, the caches, or an update.
@@ -197,7 +197,7 @@ milestones:
         guardrail_refs: [NODE-TEST-002, NODE-TEST-005, NODE-CPLX-001, CI-034, CI-035]
         tasks:
           - id: SKW-OPS-001-T1
-            status: open
+            status: done
             title: Move the pin and remove the copies
             instructions:
               files: [.github/workflows/, web/scripts/]
@@ -205,7 +205,7 @@ milestones:
               - The pull request runs node-quality and node-e2e at 1.10.0 and passes
 
       - id: SKW-OPS-002
-        status: open
+        status: done
         title: Use the shared contract and leak checks
         overview:
           problem: "`npm run contract` compared the pinned contract with the release of the API, and `scripts/check-leaks.py` looked for marked values in what the server keeps. `common-client-contract` and `common-secret-leak` now do both checks for any client."
@@ -222,7 +222,7 @@ milestones:
         guardrail_refs: [CI-034, CI-035]
         tasks:
           - id: SKW-OPS-002-T1
-            status: open
+            status: done
             title: Call the shared workflows and delete the copies
             instructions:
               files: [.github/workflows/ci.yml, scripts/check-leaks.py, web/scripts/contract.mjs]
@@ -231,7 +231,7 @@ milestones:
               - A changed byte in the pinned contract fails in a trial run
 
       - id: SKW-POLICY-001
-        status: open
+        status: done
         title: Call the shared policy workflow instead of the copied jobs
         overview:
           problem: ops.yml checks out check_ignore_horizon, check_concurrency_groups, and check_workflow_permissions one by one and installs their dependencies by hand. A new module of a script breaks the sparse checkout.
@@ -247,9 +247,144 @@ milestones:
         guardrail_refs: [CI-018, CI-025, CI-058]
         tasks:
           - id: SKW-POLICY-001-T1
-            status: open
+            status: done
             title: Replace the two jobs
             instructions:
               files: [.github/workflows/ops.yml]
             verification:
               - The ops workflow is green on the pull request
+
+  - name: Wave 2
+    epics:
+      - id: SKW-009
+        status: open
+        title: Fix the vault, the key trust, and the other findings of the review
+        overview:
+          problem: "The review of 1.0.1 found that the app trusts keys the server sends: the fingerprint of the team key and the public keys of the admins. It also found a lost update on the vault backup, an older backup accepted again, envelopes matched by the athlete alone, a CSV formula that survives a leading space, and decrypted values that stay in caches."
+          goal: Keys are trusted only after a comparison between people, the vault never goes back, an envelope opens only for the race it was made for, and nothing decrypted outlives the page.
+        decision: >-
+          In the context of a vault whose keys come from a server that we do not trust, facing a
+          server that can swap a public key and have every envelope sealed to it, we decided that
+          each admin keeps in the encrypted vault the user keys it has compared out of band, to
+          achieve a swap that nobody can make without being seen, accepting that two people must
+          compare a fingerprint once for each admin.
+        acceptance_criteria:
+          - The team key shown is derived from the opened private key, and a server key that differs is refused
+          - A team key is sealed only to a user key kept in the vault after a comparison, and a changed key is never replaced silently
+          - An older backup does not replace the local one, and a stale edit is rebased on the newest backup or refused
+          - An envelope opens only for its team, race, athlete, and key version, before it expires
+          - The vectors of the protocol 1.1 pass, and the vectors of 1.0 are unchanged
+          - A vault without the list of people is migrated once, and a failure writes nothing
+        guardrail_refs: [APP-E2EE-002, APP-E2EE-004, APP-E2EE-006, APP-E2EE-007, APP-E2EE-008, APP-SHEET-001, APP-SHEET-002, APP-PII-003, APP-PII-004, NODE-TEST-002, NODE-TEST-006]
+        tasks:
+          - id: SKW-009-T1
+            status: open
+            title: Derive the team key and refuse a mismatch (W1)
+            instructions:
+              files: [web/src/crypto/, web/src/vault/teamKey.ts, web/src/ui/team/]
+            verification: [npm test]
+          - id: SKW-009-T2
+            status: open
+            title: Keep the compared user keys in the vault and migrate old vaults (W2)
+            instructions:
+              files: [web/src/vault/, web/src/ui/team/, web/src/ui/vault/]
+            verification: [npm test]
+          - id: SKW-009-T3
+            status: open
+            title: Rebase a stale edit and refuse an older backup (W3, W4)
+            instructions:
+              files: [web/src/vault/state.ts, web/src/ui/vault/VaultProvider.tsx]
+            verification: [npm test]
+          - id: SKW-009-T4
+            status: open
+            title: Check the address and the values of an envelope (W5, W7, W12)
+            instructions:
+              files: [web/src/crypto/envelope.ts, web/src/vault/openShared.ts]
+            verification: [npm test]
+          - id: SKW-009-T5
+            status: open
+            title: Neutralise every spreadsheet formula and bound the imports (W6)
+            instructions:
+              files: [web/src/tables.ts, web/src/files.ts]
+            verification: [npm test]
+          - id: SKW-009-T6
+            status: open
+            title: Clear caches on lock, drop the plain-text expiry reminder, bind the confirmation, and bound the audit log (W8, W9, W10, W11)
+            instructions:
+              files: [web/src/vault/, web/src/ui/vault/, web/src/ui/account/, web/src/ui/enrollment/]
+            verification: [npm test]
+          - id: SKW-009-T7
+            status: open
+            title: Tell people what the vault does not prevent, and confirm before an export (APP-E2EE-004, APP-E2EE-008, APP-PII-004)
+            instructions:
+              files: [web/src/ui/vault/, web/src/ui/parts/]
+            verification: [npm test]
+          - id: SKW-009-T8
+            status: open
+            title: Show the merged race notices and tolerate unknown actions and kinds (APP-HTTP-006)
+            instructions:
+              files: [web/src/labels.ts, web/src/ui/notices/, web/src/ui/vault/AccessLog.tsx]
+            verification: [npm test]
+
+      - id: SKW-010
+        status: open
+        title: Fix the headers, the scanner findings, and the gaps of the web pack
+        overview:
+          problem: The content security policy allows inline styles, there is no cross-origin opener policy, the formatter is missing, the scanner found seven issues, and the web pack asks for checks that no test makes, such as a narrow screen, keyboard use, and the headers of every path.
+          goal: Strict headers on every path, a formatted tree, no scanner finding, and browser tests that fail on a console error, a failed request, or an accessibility violation.
+        decision: >-
+          In the context of a web app that handles personal data, facing checks that cover few
+          pages and one viewport, we decided to run the web pack checks on every page and fail on
+          any console error or failed request, to achieve a regression that a person sees before
+          a release, accepting a longer browser run.
+        acceptance_criteria:
+          - Prettier is the formatter of the node gate, and the reformat is one commit in .git-blame-ignore-revs
+          - common-secrets-sast reports no finding, and nothing is suppressed
+          - The policy has no unsafe-inline style, or the reason is recorded, and every path has the headers
+          - Map tiles load only after a button, from one host, and the deviation is recorded
+          - The browser tests check 320 px, WCAG 2.2 with every impact, the keyboard flow, and the console
+          - nginx accepts the largest vault backup
+        guardrail_refs: [NODE-RUN-002, WEB-TEST-001, WEB-TEST-002, WEB-A11Y-001, WEB-A11Y-002, WEB-A11Y-003, WEB-A11Y-005, WEB-SEC-002, WEB-DATA-001, WEB-DATA-002, WEB-STATE-001, WEB-STATE-002, CI-034]
+        tasks:
+          - id: SKW-010-T1
+            status: open
+            title: Add Prettier and reformat the tree in one commit (NODE-RUN-002)
+            instructions:
+              files: [web/package.json, web/.prettierrc.json, .git-blame-ignore-revs, .github/workflows/ci.yml]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: SKW-010-T2
+            status: open
+            title: Fix the scanner findings and the npm advisories
+            instructions:
+              files: [.github/dependabot.yml, web/nginx.conf, web/src/tables.ts, web/e2e/people.ts, web/src/ui/race/CustomRacePage.tsx]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: SKW-010-T3
+            status: open
+            title: Tighten the headers, set the body limit, and test every path (WEB-SEC-002, K8)
+            instructions:
+              files: [web/security-headers.conf, web/nginx.conf, web/e2e/]
+            verification: [sh scripts/e2e.sh]
+          - id: SKW-010-T4
+            status: open
+            title: Ask before the map loads and record the tile deviation (WEB-DATA-001)
+            instructions:
+              files: [web/src/ui/race/Spot.tsx, docs/guardrail-deviations.yml]
+            verification: [npm test]
+          - id: SKW-010-T5
+            status: open
+            title: Keep the filters in the URL, send a 401 to sign-in, and inventory the storage (WEB-STATE-001, WEB-STATE-002, WEB-DATA-002)
+            instructions:
+              files: [web/src/ui/, web/src/api/, docs/ai-agent-handoff.md]
+            verification: [npm test]
+          - id: SKW-010-T6
+            status: open
+            title: Check the accessibility, the narrow screen, the keyboard, and the console in the browser tests (WEB-TEST-001, WEB-TEST-002, WEB-A11Y-001, WEB-A11Y-002, WEB-A11Y-003, WEB-A11Y-005)
+            instructions:
+              files: [web/e2e/, web/src/ui/layout/]
+            verification: [sh scripts/e2e.sh]
+          - id: SKW-010-T7
+            status: open
+            title: Test main.tsx and add property tests (NODE-TEST-002, NODE-TEST-006)
+            instructions:
+              files: [web/src/main.tsx, web/src/vault/, web/src/tables.ts]
+            verification: [npm run test:coverage]

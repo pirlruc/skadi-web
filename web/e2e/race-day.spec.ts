@@ -2,9 +2,25 @@
 
 import { readFileSync } from "node:fs";
 
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
-import { choose, createTeam, createVault, fillVault, invite, join, MARKED, person, press, section, signUp, unfold, unlock } from "./people.ts";
+import { expect, test } from "./fixtures.ts";
+
+import {
+  choose,
+  createTeam,
+  createVault,
+  fillVault,
+  invite,
+  join,
+  MARKED,
+  person,
+  press,
+  section,
+  signUp,
+  unfold,
+  unlock,
+} from "./people.ts";
 
 const TRAIL = "Trail da Serra Alta";
 const ROAD = "Corrida do Rio";
@@ -53,7 +69,9 @@ test("a team takes a race from the ranking to the enrollment", async ({ browser 
     await expect(signup.getByLabel("Partilhar já os dados para a inscrição")).toBeChecked();
     await expect(signup.getByText("Impressão da chave da equipa")).toBeVisible();
     await press(signup, "Quero ir");
-    await expect(section(athlete, "A tua inscrição").getByText(/A equipa já pode abrir os teus dados/)).toBeVisible();
+    await expect(
+      section(athlete, "A tua inscrição").getByText(/A equipa já pode abrir os teus dados/),
+    ).toBeVisible();
   });
 
   await test.step("the admin opens and exports the data on the device", async () => {
@@ -62,7 +80,14 @@ test("a team takes a race from the ranking to the enrollment", async ({ browser 
     await unlock(admin);
     await press(shared, "Abrir dados");
     const table = shared.getByRole("region", { name: "Tabela de dados" });
-    for (const value of [MARKED.name, MARKED.document, MARKED.tax, MARKED.phone, MARKED.emergency, MARKED.license]) {
+    for (const value of [
+      MARKED.name,
+      MARKED.document,
+      MARKED.tax,
+      MARKED.phone,
+      MARKED.emergency,
+      MARKED.license,
+    ]) {
       await expect(table.getByRole("cell", { name: value })).toBeVisible();
     }
     const waiting = admin.waitForEvent("download");
@@ -82,32 +107,46 @@ test("a team takes a race from the ranking to the enrollment", async ({ browser 
     await press(admin, /^Marcar como inscritos \(1\)/);
     await expect(section(admin, "Dados partilhados")).toBeHidden();
     await athlete.goto("/cofre/partilhas");
-    await expect(athlete.getByText("Não estás a partilhar dados")).toBeVisible();
+    await expect(
+      athlete.locator("#content").getByText("Não estás a partilhar dados"),
+    ).toBeVisible();
   });
 
   await test.step("the athlete answers a question, and takes the data back", async () => {
     await athlete.goto(road);
     await press(section(athlete, "Inscrição"), "Quero ir");
-    await expect(athlete.getByText("A equipa ainda não tem os teus dados")).toBeVisible();
+    await expect(
+      athlete.locator("#content").getByText("A equipa ainda não tem os teus dados"),
+    ).toBeVisible();
     await admin.goto(`${road}/inscricoes`);
     await pickAll(admin);
     await press(admin, /^Pedir a /);
-    await expect(admin.getByText("Pedido enviado.")).toBeVisible();
+    await expect(admin.locator("#content").getByText("Pedido enviado.")).toBeVisible();
     await athlete.goto("/cofre/partilhas");
     await unlock(athlete);
     await press(athlete, "Partilhar estes campos");
-    await expect(athlete.getByText("Ainda não aberto")).toBeVisible();
+    await expect(athlete.locator("#content").getByText("Ainda não aberto")).toBeVisible();
     await press(athlete, "Retirar");
-    await expect(athlete.getByText("Não estás a partilhar dados")).toBeVisible();
+    await expect(
+      athlete.locator("#content").getByText("Não estás a partilhar dados"),
+    ).toBeVisible();
     await admin.reload();
-    await expect(admin.getByText("Sem dados")).toBeVisible();
+    await expect(admin.locator("#content").getByText("Sem dados")).toBeVisible();
   });
 
   await test.step("the athlete sees every access in a log that checks out", async () => {
     await athlete.getByRole("link", { name: "Registo de acessos" }).click();
-    await expect(athlete.getByText("O registo está completo e as assinaturas estão certas.")).toBeVisible();
-    for (const line of ["Ana: abriu os teus dados", "Ana: exportou os teus dados para um ficheiro", "a partilha foi retirada"]) {
-      await expect(athlete.getByText(line).first()).toBeVisible();
+    await expect(
+      athlete
+        .locator("#content")
+        .getByText("O registo está completo e as assinaturas estão certas."),
+    ).toBeVisible();
+    for (const line of [
+      "Ana: abriu os teus dados",
+      "Ana: exportou os teus dados para um ficheiro",
+      "a partilha foi retirada",
+    ]) {
+      await expect(athlete.locator("#content").getByText(line).first()).toBeVisible();
     }
   });
 });

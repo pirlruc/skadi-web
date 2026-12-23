@@ -7,8 +7,33 @@ import { control, fill, open, press, Reply, section, see } from "../../test/app.
 import { ids, me, teamPath } from "../../test/data.ts";
 
 const H = `/teams/${ids.team}/history`;
-const past: Schemas["PastRaceView"] = { id: ids.race, year: 2024, name: "Trail da Serra", athletes: 6, distances: "15, 30", rating: 4.5, notes: "Voltar", series_key: "trail-da-serra", settled: true, suggestions: [] };
-const open2: Schemas["PastRaceView"] = { ...past, id: ids.other, year: 2022, name: "Trail Serra", athletes: 1, rating: null, notes: "", series_key: null, settled: false, suggestions: [{ series_key: "trail-da-serra", name: "Trail da Serra", municipality: "Sintra", likeness: 0.7 }, { series_key: "x", name: "Outra", municipality: "", likeness: 0.5 }] };
+const past: Schemas["PastRaceView"] = {
+  id: ids.race,
+  year: 2024,
+  name: "Trail da Serra",
+  athletes: 6,
+  distances: "15, 30",
+  rating: 4.5,
+  notes: "Voltar",
+  series_key: "trail-da-serra",
+  settled: true,
+  suggestions: [],
+};
+const open2: Schemas["PastRaceView"] = {
+  ...past,
+  id: ids.other,
+  year: 2022,
+  name: "Trail Serra",
+  athletes: 1,
+  rating: null,
+  notes: "",
+  series_key: null,
+  settled: false,
+  suggestions: [
+    { series_key: "trail-da-serra", name: "Trail da Serra", municipality: "Sintra", likeness: 0.7 },
+    { series_key: "x", name: "Outra", municipality: "", likeness: 0.5 },
+  ],
+};
 const routes = { "GET /auth/me": me("admin"), [`GET ${H}`]: [past, open2] };
 const PAGE = `${teamPath}/historico`;
 
@@ -21,16 +46,34 @@ test("the races of five years are imported from CSV after corrections", async ()
   fill({ Ficheiro: new File([csv], "historico.csv") });
   await press("Ler tabela");
   await see("1 linha precisa de correção.");
-  assert.equal(screen.getByRole<HTMLButtonElement>("button", { name: "Importar 6 provas" }).disabled, true);
+  assert.equal(
+    screen.getByRole<HTMLButtonElement>("button", { name: "Importar 6 provas" }).disabled,
+    true,
+  );
   assert.equal(control("Ano, linha 6").getAttribute("aria-invalid"), "true");
-  fill({ "Ano, linha 6": "2025", "Prova, linha 6": "Corrida Nova", "Atletas, linha 6": "2", "Avaliação, linha 6": "" });
+  fill({
+    "Ano, linha 6": "2025",
+    "Prova, linha 6": "Corrida Nova",
+    "Atletas, linha 6": "2",
+    "Avaliação, linha 6": "",
+  });
   await press("Acrescentar linha");
   await press("Apagar linha 7");
   await press("Importar 6 provas");
   await see("Importação concluída.");
   const [{ rows }] = app.sent(`POST ${H}`) as [Schemas["Import"]];
-  assert.deepEqual(rows.map((row) => row.year), [...years, 2025]);
-  assert.deepEqual(rows[0], { year: 2022, name: "Trail 2022", athletes: 4, distances: "15, 30", rating: 4.5, notes: "bom" });
+  assert.deepEqual(
+    rows.map((row) => row.year),
+    [...years, 2025],
+  );
+  assert.deepEqual(rows[0], {
+    year: 2022,
+    name: "Trail 2022",
+    athletes: 4,
+    distances: "15, 30",
+    rating: 4.5,
+    notes: "bom",
+  });
 });
 
 test("races can be pasted or written by hand, and an error keeps the lines", async () => {
@@ -47,7 +90,11 @@ test("races can be pasted or written by hand, and an error keeps the lines", asy
 
 test("a doubtful name waits for an answer, and a race can be deleted", async () => {
   const answer = `PUT ${H}/${ids.other}/series`;
-  const app = await open(PAGE, { ...routes, [answer]: undefined, [`DELETE ${H}/${ids.race}`]: undefined });
+  const app = await open(PAGE, {
+    ...routes,
+    [answer]: undefined,
+    [`DELETE ${H}/${ids.race}`]: undefined,
+  });
   await press("Trail da Serra, Sintra", section("Que prova é esta?"));
   await press("Nenhuma destas");
   assert.deepEqual(app.sent(answer), [{ series_key: "trail-da-serra" }, { series_key: null }]);

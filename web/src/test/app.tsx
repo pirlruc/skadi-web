@@ -46,12 +46,19 @@ function fakeServer(routes: Routes) {
     const request = input as Request;
     const url = new URL(request.url);
     const text = await request.text();
-    const call = { name: `${request.method} ${url.pathname.replace("/api/v1", "")}`, body: text ? (JSON.parse(text) as unknown) : null, query: url.searchParams };
+    const call = {
+      name: `${request.method} ${url.pathname.replace("/api/v1", "")}`,
+      body: text ? (JSON.parse(text) as unknown) : null,
+      query: url.searchParams,
+    };
     calls.push(call);
     const found = table[call.name];
-    const value: unknown = typeof found === "function" ? await (found as (call: Call) => unknown)(call) : found;
+    const value: unknown =
+      typeof found === "function" ? await (found as (call: Call) => unknown)(call) : found;
     if (value === undefined && !(call.name in table)) {
-      return Response.json(new Reply(404, "not_found", `Sem resposta para ${call.name}`).body, { status: 404 });
+      return Response.json(new Reply(404, "not_found", `Sem resposta para ${call.name}`).body, {
+        status: 404,
+      });
     }
     if (value instanceof Reply) {
       return Response.json(value.body, { status: value.status });
@@ -88,7 +95,8 @@ export async function open(path: string, routes: Routes = {}) {
     server,
     place: () => place.current,
     /** Return the bodies that a route received. */
-    sent: (name: string) => server.calls.filter((call) => call.name === name).map((call) => call.body),
+    sent: (name: string) =>
+      server.calls.filter((call) => call.name === name).map((call) => call.body),
   };
 }
 
@@ -97,15 +105,21 @@ export async function settle(): Promise<void> {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
   });
-  await waitFor(() => {
-    if (client.isFetching() + client.isMutating() > 0 || screen.queryByText("A carregar…")) {
-      throw new Error("still loading");
-    }
-  }, { timeout: 10_000 });
+  await waitFor(
+    () => {
+      if (client.isFetching() + client.isMutating() > 0 || screen.queryByText("A carregar…")) {
+        throw new Error("still loading");
+      }
+    },
+    { timeout: 10_000 },
+  );
 }
 
 /** Press a button, or follow a link. */
-export async function press(name: string | RegExp, scope: HTMLElement = document.body): Promise<void> {
+export async function press(
+  name: string | RegExp,
+  scope: HTMLElement = document.body,
+): Promise<void> {
   const inside = within(scope);
   const target = inside.queryByRole("button", { name }) ?? inside.getByRole("link", { name });
   fireEvent.click(target);
@@ -118,11 +132,15 @@ const CONTROLS = "input,select,textarea";
 export function control(label: string, scope: HTMLElement = document.body): HTMLInputElement {
   const inside = within(scope);
   const exact = inside.queryAllByLabelText(label, { selector: CONTROLS })[0];
-  return (exact ?? inside.getByLabelText(label, { exact: false, selector: CONTROLS })) as HTMLInputElement;
+  return (exact ??
+    inside.getByLabelText(label, { exact: false, selector: CONTROLS })) as HTMLInputElement;
 }
 
 /** Fill in fields by their labels. A boolean sets a checkbox. */
-export function fill(values: Record<string, string | boolean | File>, scope: HTMLElement = document.body): void {
+export function fill(
+  values: Record<string, string | boolean | File>,
+  scope: HTMLElement = document.body,
+): void {
   for (const [label, value] of Object.entries(values)) {
     const field = control(label, scope);
     if (typeof value === "object") {

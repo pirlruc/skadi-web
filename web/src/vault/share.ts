@@ -32,7 +32,11 @@ export interface TeamTrust {
 }
 
 /** Compare the key of a team with the one the athlete accepted. */
-export async function checkTeam(open: OpenVault, teamId: string, key: Schemas["KeyView"]): Promise<TeamTrust | null> {
+export async function checkTeam(
+  open: OpenVault,
+  teamId: string,
+  key: Schemas["KeyView"],
+): Promise<TeamTrust | null> {
   if (!key.usable || !key.public_key) {
     return null;
   }
@@ -53,7 +57,12 @@ export interface Target {
 }
 
 /** Seal the fields and send the envelope. */
-export async function share(api: Api, open: OpenVault, team: TeamTrust, target: Target): Promise<void> {
+export async function share(
+  api: Api,
+  open: OpenVault,
+  team: TeamTrust,
+  target: Target,
+): Promise<void> {
   const envelope = await sealEnvelope(
     team.publicKey,
     {

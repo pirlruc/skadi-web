@@ -43,18 +43,36 @@ export function layOut(pieces: readonly Piece[]): Table {
   return lines.map(cellsOf);
 }
 
-/** Read every page. */
+const MAX_PAGES = 200;
+
+/** Read the pages, up to a limit. */
 export async function readPdf(data: ArrayBuffer): Promise<Table> {
   const { getDocument, GlobalWorkerOptions } = await import("pdfjs-dist");
-  GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).href;
-  const task = getDocument({ data: new Uint8Array(data) });
+  GlobalWorkerOptions.workerSrc = new URL(
+    "pdfjs-dist/build/pdf.worker.min.mjs",
+    import.meta.url,
+  ).href;
+  const task = getDocument({
+    data: new Uint8Array(data),
+    // pdf.js 6 has no code path that compiles a font program (the option isEvalSupported is gone).
+    maxImageSize: 1_000_000,
+  });
   try {
     const document = await task.promise;
     const table: Table = [];
-    for (let number = 1; number <= document.numPages; number += 1) {
+    for (let number = 1; number <= Math.min(document.numPages, MAX_PAGES); number += 1) {
       const { items } = await (await document.getPage(number)).getTextContent();
       const pieces = items.flatMap((item) =>
-        "str" in item ? [{ text: item.str, x: Number(item.transform[4]), y: Number(item.transform[5]), width: item.width }] : [],
+        "str" in item
+          ? [
+              {
+                text: item.str,
+                x: Number(item.transform[4]),
+                y: Number(item.transform[5]),
+                width: item.width,
+              },
+            ]
+          : [],
       );
       table.push(...layOut(pieces));
     }

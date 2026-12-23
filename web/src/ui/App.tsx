@@ -8,6 +8,7 @@ import { ForgotPassword, ResetPassword, Verify } from "./account/MailLinks.tsx";
 import { SignIn } from "./account/SignIn.tsx";
 import { SignUp } from "./account/SignUp.tsx";
 import { ServicesProvider } from "./context.tsx";
+import { LiveRegions } from "./parts/Live.tsx";
 import { BudgetPage } from "./enrollment/BudgetPage.tsx";
 import { EnrollmentsPage } from "./enrollment/EnrollmentsPage.tsx";
 import { HistoryPage } from "./history/HistoryPage.tsx";
@@ -34,48 +35,61 @@ export function App({ api, client }: { api: Api; client: QueryClient }) {
   return (
     <QueryClientProvider client={client}>
       <ServicesProvider api={api}>
-        <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3">Saltar para o conteúdo</a>
-        <Routes>
-          <Route element={<OpenFrame />}>
-            <Route path="/entrar" element={<SignIn />} />
-            <Route path="/criar-conta" element={<SignUp />} />
-            <Route path="/confirmar" element={<Verify />} />
-            <Route path="/recuperar" element={<ForgotPassword />} />
-            <Route path="/nova-palavra-passe" element={<ResetPassword />} />
-            <Route path="/convite" element={<Invitation />} />
-          </Route>
-          <Route element={<SignedIn />}>
-            <Route element={<VaultProvider><Outlet /></VaultProvider>}>
-              <Route element={<Frame />}>
-                <Route path="/" element={<Home />} />
-                <Route path="/conta" element={<Account />} />
-                <Route path="/cofre" element={<VaultFrame />}>
-                  <Route index element={<VaultPage />} />
-                  <Route path="partilhas" element={<Shares />} />
-                  <Route path="registo" element={<AccessLog />} />
+        <LiveRegions>
+          <a
+            href="#content"
+            className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3"
+          >
+            Saltar para o conteúdo
+          </a>
+          <Routes>
+            <Route element={<OpenFrame />}>
+              <Route path="/entrar" element={<SignIn />} />
+              <Route path="/criar-conta" element={<SignUp />} />
+              <Route path="/confirmar" element={<Verify />} />
+              <Route path="/recuperar" element={<ForgotPassword />} />
+              <Route path="/nova-palavra-passe" element={<ResetPassword />} />
+              <Route path="/convite" element={<Invitation />} />
+            </Route>
+            <Route element={<SignedIn />}>
+              <Route
+                element={
+                  <VaultProvider>
+                    <Outlet />
+                  </VaultProvider>
+                }
+              >
+                <Route element={<Frame />}>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/conta" element={<Account />} />
+                  <Route path="/cofre" element={<VaultFrame />}>
+                    <Route index element={<VaultPage />} />
+                    <Route path="partilhas" element={<Shares />} />
+                    <Route path="registo" element={<AccessLog />} />
+                  </Route>
+                  <Route path="/avisos" element={<NoticesPage />} />
+                  <Route path="/equipas/:team" element={<InTeam />}>
+                    <Route index element={<SeasonPage />} />
+                    <Route path="descobrir" element={<DiscoverPage />} />
+                    <Route path="estatisticas" element={<StatisticsPage />} />
+                    <Route path="membros" element={<TeamPage />} />
+                    <Route path="provas/:race" element={<RacePage />} />
+                    <Route path="provas/:race/resultados" element={<ResultsPage />} />
+                  </Route>
+                  <Route path="/equipas/:team" element={<InTeam admins />}>
+                    <Route path="pontuacao" element={<ScoringPage />} />
+                    <Route path="orcamento" element={<BudgetPage />} />
+                    <Route path="historico" element={<HistoryPage />} />
+                    <Route path="provas/nova" element={<NewRacePage />} />
+                    <Route path="provas/:race/editar" element={<EditRacePage />} />
+                    <Route path="provas/:race/inscricoes" element={<EnrollmentsPage />} />
+                  </Route>
+                  <Route path="*" element={<NotFound />} />
                 </Route>
-                <Route path="/avisos" element={<NoticesPage />} />
-                <Route path="/equipas/:team" element={<InTeam />}>
-                  <Route index element={<SeasonPage />} />
-                  <Route path="descobrir" element={<DiscoverPage />} />
-                  <Route path="estatisticas" element={<StatisticsPage />} />
-                  <Route path="membros" element={<TeamPage />} />
-                  <Route path="provas/:race" element={<RacePage />} />
-                  <Route path="provas/:race/resultados" element={<ResultsPage />} />
-                </Route>
-                <Route path="/equipas/:team" element={<InTeam admins />}>
-                  <Route path="pontuacao" element={<ScoringPage />} />
-                  <Route path="orcamento" element={<BudgetPage />} />
-                  <Route path="historico" element={<HistoryPage />} />
-                  <Route path="provas/nova" element={<NewRacePage />} />
-                  <Route path="provas/:race/editar" element={<EditRacePage />} />
-                  <Route path="provas/:race/inscricoes" element={<EnrollmentsPage />} />
-                </Route>
-                <Route path="*" element={<NotFound />} />
               </Route>
             </Route>
-          </Route>
-        </Routes>
+          </Routes>
+        </LiveRegions>
       </ServicesProvider>
     </QueryClientProvider>
   );

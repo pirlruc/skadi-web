@@ -44,6 +44,14 @@ Pinned reusable workflows: `commondevops` v6.32.0, `containerdevops` 6.26.0, `no
   newest version.
 - Decrypted data stays in the state of one page. Never put it in a query cache, storage, or a log.
 - Nothing caches an answer of the API.
+- Paged lists (races, ranking) are read to the end by `web/src/api/paging.ts`, which fails on a repeated cursor or after 20 pages instead of returning a short list. A read that gets a 503 with `Retry-After` is repeated twice at most (`web/src/api/retry.ts`, wait capped at 5 s); writes are never repeated.
+- Key trust (protocol section 7 of skadi-api): `crypto/envelope.ts` (fingerprint, address check, key match),
+  `vault/trust.ts`, `vault/teamKey.ts`, `vault/migrate.ts` (`people` for old vaults), `vault/state.ts`
+  (`choose`, rollback rule), `vault/rebase.ts`. The vectors are `web/contract/vectors-v1.1.json`, pinned by `api.lock` (skadi-api v1.1.0). The audit-key handover (7.8) is not built.
+- What the app keeps on the device (WEB-DATA-002): IndexedDB `skadi.vaults` (encrypted vault documents),
+  localStorage (theme), Cache Storage `skadi-<version>` and `skadi-meta` (shell files, no API answer).
+  Sign-out and account deletion lock the vault and clear the query and mutation caches.
+- Browser tests import `test` from `web/e2e/fixtures.ts`. Pages from `person()` are watched too.
 
 ## Known pitfalls
 
@@ -64,7 +72,11 @@ Pinned reusable workflows: `commondevops` v6.32.0, `containerdevops` 6.26.0, `no
 - The GHCR package skadi-api must let this repository pull it, or the hosted browser tests cannot start the stack.
 - A GITHUB_TOKEN release raises no `release` event. `release.yml` therefore publishes the image, creates the
   release, and writes the digests in one run on the tag push, and `images.yml` no longer publishes.
-- No format check runs: Prettier would rewrite most files. Add it in a separate pull request that reformats the tree.
+- Prettier (`npm run format`) is the formatter and `format:check` is a gate. The commit that reformatted the tree is in `.git-blame-ignore-revs`.
+- The CSP has `style-src 'self'`. Any inline style, including a `style` prop with a computed value, is blocked and fails the e2e fixture. Use classes.
+- The service worker keeps the cache of the previous version (`skadi-meta` entry `/current`) until `clean()` runs after activation.
+- pdfjs-dist 6 has no `isEvalSupported` option, so it cannot be turned off. The CSP allows `wasm-unsafe-eval` only.
+- Two moderate npm advisories (minimatch through `@stryker-mutator/core`) have no fixed release. The tool is dev-only.
 
 - The local gate moves `.cache` away while it checks ignore dates, because `commondevops` has its own.
 
@@ -78,6 +90,7 @@ Pinned reusable workflows: `commondevops` v6.32.0, `containerdevops` 6.26.0, `no
 ## Recent history
 
 - Wave 1 started on 2026-12-19 and ends with 1.0.0.
+- Wave 2 (epics SKW-009 and SKW-010): key trust, headers, scanner, and the web guardrail pack, before 1.1.0.
 - 1.0.1 moves to Vite 8, ESLint 10, React Router 8, jsdom 31, and knip 6.
 
 *Last updated: 2026-12-23.*

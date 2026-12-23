@@ -23,13 +23,19 @@ registerHooks({
       return { format: "module", source: "", shortCircuit: true };
     }
     const loaded = nextLoad(url, context);
+    if (url.endsWith("/src/main.tsx") && loaded.source) {
+      // The bundler fills in `import.meta.env`. A test of the entry runs as a development build.
+      const code = String(loaded.source).replace("import.meta.env.PROD", "false");
+      return { ...loaded, source: mapFromLineOne(code) };
+    }
     return url.includes("/src/") && loaded.source
       ? { ...loaded, source: mapFromLineOne(String(loaded.source)) }
       : loaded;
   },
 });
 
-const view = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://127.0.0.1/" }).window;
+const view = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://127.0.0.1/" })
+  .window;
 
 function install(name: string, value: unknown): void {
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
@@ -44,7 +50,11 @@ Object.defineProperty(view, "matchMedia", {
 Object.defineProperty(view, "confirm", { value: () => true, configurable: true, writable: true });
 
 // jsdom has no layout, so there is nothing to scroll.
-Object.defineProperty(view, "scrollTo", { value: () => undefined, configurable: true, writable: true });
+Object.defineProperty(view, "scrollTo", {
+  value: () => undefined,
+  configurable: true,
+  writable: true,
+});
 
 install("window", view);
 install("document", view.document);

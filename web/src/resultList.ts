@@ -27,10 +27,54 @@ type Column = "name" | "bib" | "time" | "overall" | "gender" | "inCategory" | "c
 const HEADERS: Readonly<Record<Column, readonly string[]>> = {
   name: ["nome", "nome do atleta", "atleta", "participante", "name", "athlete", "runner"],
   bib: ["dorsal", "n dorsal", "no dorsal", "num dorsal", "bib", "numero", "num", "peito"],
-  time: ["tempo chip", "tempo liquido", "tempo real", "chip", "chip time", "net time", "tempo oficial", "tempo final", "tempo prova", "tempo", "time", "gun time"],
-  overall: ["class geral", "classificacao geral", "pos geral", "geral", "class", "classificacao", "posicao", "pos", "lugar", "overall", "rank", "position", "place"],
-  gender: ["class sexo", "class genero", "pos sexo", "pos genero", "pos gen", "pos m f", "gender rank", "gender position"],
-  inCategory: ["class escalao", "pos escalao", "class esc", "pos esc", "pos cat", "category rank", "category position"],
+  time: [
+    "tempo chip",
+    "tempo liquido",
+    "tempo real",
+    "chip",
+    "chip time",
+    "net time",
+    "tempo oficial",
+    "tempo final",
+    "tempo prova",
+    "tempo",
+    "time",
+    "gun time",
+  ],
+  overall: [
+    "class geral",
+    "classificacao geral",
+    "pos geral",
+    "geral",
+    "class",
+    "classificacao",
+    "posicao",
+    "pos",
+    "lugar",
+    "overall",
+    "rank",
+    "position",
+    "place",
+  ],
+  gender: [
+    "class sexo",
+    "class genero",
+    "pos sexo",
+    "pos genero",
+    "pos gen",
+    "pos m f",
+    "gender rank",
+    "gender position",
+  ],
+  inCategory: [
+    "class escalao",
+    "pos escalao",
+    "class esc",
+    "pos esc",
+    "pos cat",
+    "category rank",
+    "category position",
+  ],
   category: ["escalao", "esc", "categoria", "cat", "category", "age group"],
 };
 
@@ -94,10 +138,16 @@ function fromText(row: readonly string[]): Line {
 
 /** Read a result list, with or without a header. */
 export function readLines(table: Table): Line[] {
-  const head = table.slice(0, 30).findIndex((row) => columnsOf(row).name !== undefined && row.length > 1);
+  const head = table
+    .slice(0, 30)
+    .findIndex((row) => columnsOf(row).name !== undefined && row.length > 1);
   const columns = columnsOf(table[head] ?? []);
-  const lines = table.slice(head + 1).map((row) => (head >= 0 ? fromColumns(row, columns) : fromText(row)));
-  return lines.filter((line) => line.name.trim() && (line.seconds !== null || line.outcome !== "finished"));
+  const lines = table
+    .slice(head + 1)
+    .map((row) => (head >= 0 ? fromColumns(row, columns) : fromText(row)));
+  return lines.filter(
+    (line) => line.name.trim() && (line.seconds !== null || line.outcome !== "finished"),
+  );
 }
 
 /** An athlete with a line of the list. */
@@ -120,7 +170,7 @@ function score(wanted: Wanted, line: Line): number {
 
 /** Return the best line for each athlete who has one. */
 export function matchLines(lines: readonly Line[], wanted: readonly Wanted[]): Match[] {
-  return wanted.flatMap((athlete) => {
+  const found = wanted.flatMap((athlete) => {
     const scores = lines.map((line) => score(athlete, line));
     const best = Math.max(0, ...scores);
     const line = lines[scores.indexOf(best)];
@@ -128,6 +178,11 @@ export function matchLines(lines: readonly Line[], wanted: readonly Wanted[]): M
     const alone = scores.filter((item) => item === best).length === 1;
     return line && best >= POSSIBLE ? [{ wanted: athlete, line, certain: best >= 1 && alone }] : [];
   });
+  // One line for two athletes is a doubt for both of them.
+  return found.map((match) => ({
+    ...match,
+    certain: match.certain && found.filter((other) => other.line === match.line).length === 1,
+  }));
 }
 
 /** Count who finished. Only this number leaves the browser, not the names. */

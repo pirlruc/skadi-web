@@ -12,15 +12,25 @@ interface Spot {
 }
 
 /** Show a place, and return the way to remove the map. */
-export function showSpot(element: HTMLElement, { latitude, longitude, exact, label }: Spot): () => void {
-  const map = L.map(element, { scrollWheelZoom: false }).setView([latitude, longitude], exact ? 14 : 10);
+export function showSpot(
+  element: HTMLElement,
+  { latitude, longitude, exact, label }: Spot,
+): () => void {
+  const map = L.map(element, { scrollWheelZoom: false }).setView(
+    [latitude, longitude],
+    exact ? 14 : 10,
+  );
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     maxZoom: 19,
   }).addTo(map);
   const text = document.createElement("span");
   text.textContent = label;
-  L.circleMarker([latitude, longitude], { radius: exact ? 9 : 22, className: "race-marker", fillOpacity: exact ? 0.9 : 0.35 })
+  L.circleMarker([latitude, longitude], {
+    radius: exact ? 9 : 22,
+    className: "race-marker",
+    fillOpacity: exact ? 0.9 : 0.35,
+  })
     .bindPopup(text)
     .addTo(map);
   return () => {

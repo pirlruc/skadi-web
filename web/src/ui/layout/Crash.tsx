@@ -30,8 +30,14 @@ export class Crash extends Component<Props, State> {
     return this.state.failed === null ? (
       this.props.children
     ) : (
-      <Page title="Algo correu mal" width="narrow" intro="A página teve um erro. Os teus dados guardados não mudaram.">
-        <button type="button" onClick={() => window.location.reload()} className={buttonClass()}>Carregar outra vez</button>
+      <Page
+        title="Algo correu mal"
+        width="narrow"
+        intro="A página teve um erro. Os teus dados guardados não mudaram."
+      >
+        <button type="button" onClick={() => window.location.reload()} className={buttonClass()}>
+          Carregar outra vez
+        </button>
       </Page>
     );
   }

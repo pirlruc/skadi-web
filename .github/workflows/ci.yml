@@ -25,6 +25,7 @@ jobs:
       devops_ref: d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
       working_directory: web
       node_version: "24"
+      format_command: npm run format:check
       # knip runs through run_knip, so the lint command is ESLint alone.
       lint_command: npx --no-install eslint .
       typecheck_command: npm run typecheck

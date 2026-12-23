@@ -11,15 +11,28 @@ export type PastColumn = (typeof COLUMNS)[number];
 export type Draft = Record<PastColumn, string>;
 
 export const PAST_LABELS: Readonly<Record<PastColumn, string>> = {
-  year: "Ano", name: "Prova", athletes: "Atletas", distances: "Distâncias", rating: "Avaliação", notes: "Notas",
+  year: "Ano",
+  name: "Prova",
+  athletes: "Atletas",
+  distances: "Distâncias",
+  rating: "Avaliação",
+  notes: "Notas",
 };
 
-export const EMPTY_DRAFT: Draft = { year: "", name: "", athletes: "", distances: "", rating: "", notes: "" };
+export const EMPTY_DRAFT: Draft = {
+  year: "",
+  name: "",
+  athletes: "",
+  distances: "",
+  rating: "",
+  notes: "",
+};
 
 const HEADERS: Readonly<Record<PastColumn, RegExp>> = {
   year: /^(ano|year|epoca|data|date)\b/,
   name: /^(prova|nome|evento|corrida|race|name|event)\b/,
-  athletes: /^(atletas|participantes|inscritos|athletes|participants|n atletas|num atletas|numero)\b/,
+  athletes:
+    /^(atletas|participantes|inscritos|athletes|participants|n atletas|num atletas|numero)\b/,
   distances: /^(distancia|distancias|distance|distances|km)\b/,
   rating: /^(avaliacao|nota|classificacao|rating|score|estrelas)$/,
   notes: /^(notas|observacoes|comentarios|comentario|notes|comments|obs)\b/,
@@ -57,7 +70,9 @@ export function draftProblems(draft: Draft): Partial<Record<PastColumn, string>>
     ["athletes", inRange(draft.athletes || "0", 0, 1000), "Número de 0 a 1000."],
     ["rating", !draft.rating || inRange(draft.rating, 1, 5, false), "De 1 a 5."],
   ];
-  return Object.fromEntries(checks.filter(([, good]) => !good).map(([column, , text]) => [column, text]));
+  return Object.fromEntries(
+    checks.filter(([, good]) => !good).map(([column, , text]) => [column, text]),
+  );
 }
 
 /** Turn a checked line into what the API reads. */

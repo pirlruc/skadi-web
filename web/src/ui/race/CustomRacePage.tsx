@@ -15,11 +15,28 @@ import { useRaceId } from "./RacePage.tsx";
 type Facts = Schemas["RaceView"]["facts"];
 type Body = Schemas["CustomRace"];
 
-const LINKS = [["registration_url", "Inscrições"], ["official_url", "Página da prova"], ["regulamento_url", "Regulamento"], ["guia_do_atleta_url", "Guia do atleta"], ["results_url", "Resultados"]] as const;
+const LINKS = [
+  ["registration_url", "Inscrições"],
+  ["official_url", "Página da prova"],
+  ["regulamento_url", "Regulamento"],
+  ["guia_do_atleta_url", "Guia do atleta"],
+  ["results_url", "Resultados"],
+] as const;
+
+/** The number of a field such as `distance-0-name`, or nothing for another field. */
+function rowNumber(key: string, group: string): string[] {
+  const prefix = `${group}-`;
+  const suffix = "-name";
+  if (!key.startsWith(prefix) || !key.endsWith(suffix)) {
+    return [];
+  }
+  const middle = key.slice(prefix.length, key.length - suffix.length);
+  return /^\d+$/.test(middle) ? [middle] : [];
+}
 
 /** Read the rows of a repeated group, such as `distance-0-name`. */
 function rows<T>(form: FormData, group: string, read: (name: string) => T): T[] {
-  const numbers = [...form.keys()].flatMap((key) => new RegExp(`^${group}-(\\d+)-name$`).exec(key)?.[1] ?? []);
+  const numbers = [...form.keys()].flatMap((key) => rowNumber(key, group));
   return numbers.map((number) => read(`${group}-${number}`));
 }
 
@@ -55,14 +72,25 @@ function readBody(form: FormData, facts: Facts | null): Body {
 
 function kept(facts: Facts | null, id: string): Partial<Schemas["CustomDistance"]> {
   const known = facts?.distances?.find((item) => item.id === id);
-  return known ? { elevation_loss_m: known.elevation_loss_m, start_datetime: known.start_datetime, is_youth: known.is_youth, gpx_url: known.gpx_url } : {};
+  return known
+    ? {
+        elevation_loss_m: known.elevation_loss_m,
+        start_datetime: known.start_datetime,
+        is_youth: known.is_youth,
+        gpx_url: known.gpx_url,
+      }
+    : {};
 }
 
 /** Add a race that the national calendar does not have. */
 export function NewRacePage() {
   const id = useTeam().id;
   return (
-    <Page title="Acrescentar prova" back={{ to: `/equipas/${id}/descobrir`, label: "Descobrir provas" }} intro="Só a tua equipa a vê.">
+    <Page
+      title="Acrescentar prova"
+      back={{ to: `/equipas/${id}/descobrir`, label: "Descobrir provas" }}
+      intro="Só a tua equipa a vê."
+    >
       <RaceForm facts={null} raceId={null} />
     </Page>
   );
@@ -76,14 +104,26 @@ export function EditRacePage() {
   const navigate = useNavigate();
   const query = useQuery(read.race(id, raceId));
   const remove = useAction(
-    () => ask(api.DELETE("/api/v1/teams/{team_id}/races/{race_id}", { params: { path: { team_id: id, race_id: raceId } } })),
+    () =>
+      ask(
+        api.DELETE("/api/v1/teams/{team_id}/races/{race_id}", {
+          params: { path: { team_id: id, race_id: raceId } },
+        }),
+      ),
     () => void navigate(`/equipas/${id}`),
   );
   return (
     <Page title="Editar prova" back={{ to: `/equipas/${id}/provas/${raceId}`, label: "Prova" }}>
       <Loaded query={query}>{(race) => <RaceForm facts={race.facts} raceId={raceId} />}</Loaded>
       <Failure text={remove.error} />
-      <Action look="danger" busy={remove.busy} confirm="Apagar esta prova?" onClick={() => remove.act()}>Apagar prova</Action>
+      <Action
+        look="danger"
+        busy={remove.busy}
+        confirm="Apagar esta prova?"
+        onClick={() => remove.act()}
+      >
+        Apagar prova
+      </Action>
     </Page>
   );
 }
@@ -97,7 +137,10 @@ function RaceForm({ facts, raceId }: { facts: Facts | null; raceId: string | nul
       const body = readBody(form, facts);
       return ask(
         raceId
-          ? api.PUT("/api/v1/teams/{team_id}/races/{race_id}", { params: { path: { team_id: id, race_id: raceId } }, body })
+          ? api.PUT("/api/v1/teams/{team_id}/races/{race_id}", {
+              params: { path: { team_id: id, race_id: raceId } },
+              body,
+            })
           : api.POST("/api/v1/teams/{team_id}/races", { params: { path: { team_id: id } }, body }),
       );
     },
@@ -109,7 +152,17 @@ function RaceForm({ facts, raceId }: { facts: Facts | null; raceId: string | nul
       <DistanceRows facts={facts} />
       <PhaseRows facts={facts} />
       <Section title="Ligações">
-        <div className="grid gap-4 sm:grid-cols-2">{LINKS.map(([key, label]) => <Input key={key} label={label} name={key} type="url" defaultValue={facts?.[key] ?? ""} />)}</div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {LINKS.map(([key, label]) => (
+            <Input
+              key={key}
+              label={label}
+              name={key}
+              type="url"
+              defaultValue={facts?.[key] ?? ""}
+            />
+          ))}
+        </div>
       </Section>
     </Form>
   );
@@ -123,14 +176,56 @@ function Basics({ facts }: { facts: Facts | null }) {
     <Section title="A prova">
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Nome" name="name" required maxLength={80} defaultValue={known.name} />
-        <Select label="Tipo" name="event_type" defaultValue={known.event_type} options={options(RACE_TYPES)} />
-        <Input label="Data" name="start_date" type="date" required defaultValue={known.start_date} />
+        <Select
+          label="Tipo"
+          name="event_type"
+          defaultValue={known.event_type}
+          options={options(RACE_TYPES)}
+        />
+        <Input
+          label="Data"
+          name="start_date"
+          type="date"
+          required
+          defaultValue={known.start_date}
+        />
         <Input label="Hora" name="start_time" type="time" defaultValue={known.start_time ?? ""} />
-        <Input label="Concelho" name="municipality" required maxLength={80} defaultValue={known.municipality} />
-        <Select label="Distrito" name="district" defaultValue={known.district} options={DISTRICTS.map((name) => [name, name] as const)} />
-        <Input label="Latitude" name="latitude" inputMode="decimal" defaultValue={known.latitude ?? ""} help="Com a localização, a prova entra no mapa e na pontuação." />
-        <Input label="Longitude" name="longitude" inputMode="decimal" defaultValue={known.longitude ?? ""} />
-        <Select label="Estado" name="status" defaultValue={known.status} options={[["upcoming", "Vai acontecer"], ["cancelled", "Cancelada"], ["completed", "Já aconteceu"]]} />
+        <Input
+          label="Concelho"
+          name="municipality"
+          required
+          maxLength={80}
+          defaultValue={known.municipality}
+        />
+        <Select
+          label="Distrito"
+          name="district"
+          defaultValue={known.district}
+          options={DISTRICTS.map((name) => [name, name] as const)}
+        />
+        <Input
+          label="Latitude"
+          name="latitude"
+          inputMode="decimal"
+          defaultValue={known.latitude ?? ""}
+          help="Com a localização, a prova entra no mapa e na pontuação."
+        />
+        <Input
+          label="Longitude"
+          name="longitude"
+          inputMode="decimal"
+          defaultValue={known.longitude ?? ""}
+        />
+        <Select
+          label="Estado"
+          name="status"
+          defaultValue={known.status}
+          options={[
+            ["upcoming", "Vai acontecer"],
+            ["cancelled", "Cancelada"],
+            ["completed", "Já aconteceu"],
+          ]}
+        />
       </div>
     </Section>
   );
@@ -152,12 +247,42 @@ function DistanceRows({ facts }: { facts: Facts | null }) {
   return (
     <Section title="Distâncias" actions={<Action onClick={add}>Acrescentar distância</Action>}>
       {numbers.map((number) => (
-        <div key={number} className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
-          <input type="hidden" name={`distance-${number}-id`} defaultValue={known[number]?.id ?? ""} />
-          <Input label="Nome da distância" name={`distance-${number}-name`} required maxLength={80} defaultValue={known[number]?.name} />
-          <Input label="Quilómetros" name={`distance-${number}-km`} inputMode="decimal" required defaultValue={known[number]?.distance_km} />
-          <Input label="Subida (m)" name={`distance-${number}-gain`} inputMode="numeric" defaultValue={known[number]?.elevation_gain_m ?? ""} />
-          <Action busy={numbers.length === 1} label={`Tirar a distância ${number + 1}`} onClick={() => remove(number)}>Tirar</Action>
+        <div
+          key={number}
+          className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[2fr_1fr_1fr_auto]"
+        >
+          <input
+            type="hidden"
+            name={`distance-${number}-id`}
+            defaultValue={known[number]?.id ?? ""}
+          />
+          <Input
+            label="Nome da distância"
+            name={`distance-${number}-name`}
+            required
+            maxLength={80}
+            defaultValue={known[number]?.name}
+          />
+          <Input
+            label="Quilómetros"
+            name={`distance-${number}-km`}
+            inputMode="decimal"
+            required
+            defaultValue={known[number]?.distance_km}
+          />
+          <Input
+            label="Subida (m)"
+            name={`distance-${number}-gain`}
+            inputMode="numeric"
+            defaultValue={known[number]?.elevation_gain_m ?? ""}
+          />
+          <Action
+            busy={numbers.length === 1}
+            label={`Tirar a distância ${number + 1}`}
+            onClick={() => remove(number)}
+          >
+            Tirar
+          </Action>
         </div>
       ))}
     </Section>
@@ -173,11 +298,37 @@ function PhaseRows({ facts }: { facts: Facts | null }) {
     <Section title="Preços" actions={<Action onClick={add}>Acrescentar fase</Action>}>
       {numbers.map((number) => (
         <div key={number} className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
-          <Input label="Nome da fase" name={`phase-${number}-name`} required maxLength={80} defaultValue={known[number]?.phase_name} />
-          <Input label="Abre" name={`phase-${number}-opens`} type="datetime-local" required defaultValue={local(known[number]?.opens_at)} />
-          <Input label="Fecha" name={`phase-${number}-closes`} type="datetime-local" required defaultValue={local(known[number]?.closes_at)} />
-          <Input label="Preço (€)" name={`phase-${number}-price`} inputMode="decimal" required defaultValue={known[number]?.price_eur} />
-          <Action label={`Tirar a fase ${number + 1}`} onClick={() => remove(number)}>Tirar</Action>
+          <Input
+            label="Nome da fase"
+            name={`phase-${number}-name`}
+            required
+            maxLength={80}
+            defaultValue={known[number]?.phase_name}
+          />
+          <Input
+            label="Abre"
+            name={`phase-${number}-opens`}
+            type="datetime-local"
+            required
+            defaultValue={local(known[number]?.opens_at)}
+          />
+          <Input
+            label="Fecha"
+            name={`phase-${number}-closes`}
+            type="datetime-local"
+            required
+            defaultValue={local(known[number]?.closes_at)}
+          />
+          <Input
+            label="Preço (€)"
+            name={`phase-${number}-price`}
+            inputMode="decimal"
+            required
+            defaultValue={known[number]?.price_eur}
+          />
+          <Action label={`Tirar a fase ${number + 1}`} onClick={() => remove(number)}>
+            Tirar
+          </Action>
         </div>
       ))}
     </Section>

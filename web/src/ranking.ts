@@ -46,7 +46,13 @@ export function weightsOf(scoring: Scoring): number[] {
 
 /** Put new weights into the settings. */
 export function withWeights(scoring: Scoring, weights: readonly number[]): Scoring {
-  return { ...scoring, criteria: scoring.criteria.map((rule, index) => ({ ...rule, weight: weights[index] ?? rule.weight })) };
+  return {
+    ...scoring,
+    criteria: scoring.criteria.map((rule, index) => ({
+      ...rule,
+      weight: weights[index] ?? rule.weight,
+    })),
+  };
 }
 
 /** A race with its total for some weights. */
@@ -55,6 +61,12 @@ export interface RankedRace extends Ranked {
 }
 
 /** Find the total of each race. */
-export function rank(scoring: Scoring, weights: readonly number[], items: readonly Ranked[]): Map<string, RankedRace> {
-  return new Map(items.map((item) => [item.race_id, { ...item, total: totalOf(scoring, weights, item.score) }]));
+export function rank(
+  scoring: Scoring,
+  weights: readonly number[],
+  items: readonly Ranked[],
+): Map<string, RankedRace> {
+  return new Map(
+    items.map((item) => [item.race_id, { ...item, total: totalOf(scoring, weights, item.score) }]),
+  );
 }

@@ -22,9 +22,13 @@ export async function pushAddress(): Promise<string | null> {
 /** Ask the person, then the push service of the browser. */
 export async function startPush(key: string): Promise<string> {
   if ((await window.Notification.requestPermission()) !== "granted") {
-    throw new Error("O navegador não deixa mostrar notificações. Muda a permissão nas definições deste site.");
+    throw new Error(
+      "O navegador não deixa mostrar notificações. Muda a permissão nas definições deste site.",
+    );
   }
-  const subscription = await (await manager()).subscribe({ userVisibleOnly: true, applicationServerKey: fromBase64(key) });
+  const subscription = await (
+    await manager()
+  ).subscribe({ userVisibleOnly: true, applicationServerKey: fromBase64(key) });
   return subscription.endpoint;
 }
 

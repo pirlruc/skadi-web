@@ -34,6 +34,8 @@ export const TONES: Record<Tone, string> = {
 
 /** Return the classes of one option in a group of choices. */
 export function choiceClass(active: boolean): string {
-  const look = active ? "border-accent bg-accent text-on-accent" : "border-edge bg-surface text-ink hover:bg-strong";
+  const look = active
+    ? "border-accent bg-accent text-on-accent"
+    : "border-edge bg-surface text-ink hover:bg-strong";
   return `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-medium ${look}`;
 }

@@ -1,0 +1,3 @@
+# Commits that only reformat code. Use: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# style(web): format the tree with prettier
+fd00a09346e23f9c7dbcaa757b4af684cf0e4cd5

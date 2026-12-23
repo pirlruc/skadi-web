@@ -8,12 +8,23 @@ self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
 });
 
+const META = "skadi-meta";
+
+/**
+ * Drop the caches of older versions, but keep the one of the version before this. A page that is still
+ * open from that version can ask for a part of the app that it has not loaded yet.
+ */
+async function clean() {
+  const meta = await caches.open(META);
+  const before = await (await meta.match("/current"))?.text();
+  await meta.put("/current", new Response(CACHE));
+  const keep = new Set([CACHE, META, before]);
+  const names = await caches.keys();
+  await Promise.all(names.filter((name) => !keep.has(name)).map((name) => caches.delete(name)));
+  await self.clients.claim();
+}
+
 self.addEventListener("activate", (event) => {
-  const clean = async () => {
-    const names = await caches.keys();
-    await Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name)));
-    await self.clients.claim();
-  };
   event.waitUntil(clean());
 });
 
@@ -44,7 +55,11 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   // Answers of the API are private, so they never reach a cache.
-  if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) {
+  if (
+    request.method !== "GET" ||
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith("/api/")
+  ) {
     return;
   }
   if (request.mode === "navigate") {
@@ -68,7 +83,13 @@ async function newest() {
 self.addEventListener("push", (event) => {
   const show = async () => {
     const body = (await newest()) ?? "Há novidades na tua equipa.";
-    await self.registration.showNotification("Skadi", { body, icon: "/icon-192.png", badge: "/icon-192.png", tag: "skadi", lang: "pt-PT" });
+    await self.registration.showNotification("Skadi", {
+      body,
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      tag: "skadi",
+      lang: "pt-PT",
+    });
   };
   event.waitUntil(show());
 });

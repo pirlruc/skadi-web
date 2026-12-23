@@ -28,7 +28,10 @@ test("the choice is stored, and anything unknown means the system", () => {
   window.localStorage.setItem("skadi.tema", "purple");
   assert.equal(readTheme(window.localStorage), "system");
   window.localStorage.clear();
-  assert.deepEqual([nextTheme("system"), nextTheme("light"), nextTheme("dark")], ["light", "dark", "system"]);
+  assert.deepEqual(
+    [nextTheme("system"), nextTheme("light"), nextTheme("dark")],
+    ["light", "dark", "system"],
+  );
 });
 
 test("the system theme is followed until it is replaced", () => {

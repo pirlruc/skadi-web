@@ -16,7 +16,11 @@ export function useLinkToken(): string {
   return useLocation().hash.slice(1);
 }
 
-const TO_SIGN_IN = <Link to="/entrar" className={buttonClass()}>Entrar</Link>;
+const TO_SIGN_IN = (
+  <Link to="/entrar" className={buttonClass()}>
+    Entrar
+  </Link>
+);
 
 /** Confirm the address of a new account. */
 export function Verify() {
@@ -33,7 +37,12 @@ export function Verify() {
   }, [act]);
   return (
     <Page title="Confirmar o endereço" width="narrow">
-      {verify.done ? <><Message tone="good">O teu endereço está confirmado.</Message>{TO_SIGN_IN}</> : null}
+      {verify.done ? (
+        <>
+          <Message tone="good">O teu endereço está confirmado.</Message>
+          {TO_SIGN_IN}
+        </>
+      ) : null}
       {verify.error ? <Failure text={verify.error} /> : null}
       {verify.done || verify.error ? null : <Loading />}
     </Page>
@@ -43,11 +52,19 @@ export function Verify() {
 /** Ask for a link to choose a new password. */
 export function ForgotPassword() {
   const { api } = useServices();
-  const forgot = useAction((form: FormData) => ask(api.POST("/api/v1/auth/password/forgot", { body: { email: value(form, "email") } })));
+  const forgot = useAction((form: FormData) =>
+    ask(api.POST("/api/v1/auth/password/forgot", { body: { email: value(form, "email") } })),
+  );
   return (
-    <Page title="Nova palavra-passe" width="narrow" intro="Enviamos uma ligação para o teu e-mail. A frase-passe do cofre é outra, e não muda.">
+    <Page
+      title="Nova palavra-passe"
+      width="narrow"
+      intro="Enviamos uma ligação para o teu e-mail. A frase-passe do cofre é outra, e não muda."
+    >
       {forgot.done ? (
-        <Message tone="good">Se houver uma conta com esse endereço, a ligação já vai a caminho.</Message>
+        <Message tone="good">
+          Se houver uma conta com esse endereço, a ligação já vai a caminho.
+        </Message>
       ) : (
         <Form onSubmit={forgot.act} submit="Enviar ligação" busy={forgot.busy} error={forgot.error}>
           <Input label="E-mail" name="email" type="email" autoComplete="username" required />
@@ -61,13 +78,26 @@ export function ForgotPassword() {
 export function ResetPassword() {
   const { api } = useServices();
   const token = useLinkToken();
-  const reset = useAction((form: FormData) => ask(api.POST("/api/v1/auth/password/reset", { body: { token, password: String(form.get("password")) } })));
+  const reset = useAction((form: FormData) =>
+    ask(
+      api.POST("/api/v1/auth/password/reset", {
+        body: { token, password: String(form.get("password")) },
+      }),
+    ),
+  );
   return (
     <Page title="Nova palavra-passe" width="narrow">
       {reset.done ? (
-        <><Message tone="good">A palavra-passe mudou. Os outros dispositivos têm de entrar outra vez.</Message>{TO_SIGN_IN}</>
+        <>
+          <Message tone="good">
+            A palavra-passe mudou. Os outros dispositivos têm de entrar outra vez.
+          </Message>
+          {TO_SIGN_IN}
+        </>
       ) : (
-        <Form onSubmit={reset.act} submit="Guardar" busy={reset.busy} error={reset.error}><NewPassword /></Form>
+        <Form onSubmit={reset.act} submit="Guardar" busy={reset.busy} error={reset.error}>
+          <NewPassword />
+        </Form>
       )}
     </Page>
   );
