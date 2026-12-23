@@ -1,7 +1,7 @@
 /**
  * Vectors of protocol 1.1 (section 7 of the protocol), built from its construction with the ids and the
  * scalars of the vectors of 1.0. The expected texts were computed with another implementation (Python,
- * hashlib), not with this code. Move them to `contract/vectors-v1.1.json` when the API release carries it.
+ * hashlib), not with this code. The vectors of the release itself are `contract/vectors-v1.1.json`, which `api.lock` pins.
  */
 
 import assert from "node:assert/strict";
@@ -176,7 +176,7 @@ interface Published {
   rollback: { backup: number; server: number; stored: number; replaces: boolean }[];
 }
 
-// The vectors of skadi-api (protocol 1.1), copied from its branch until its release carries them.
+// The vectors of skadi-api 1.1.0 (protocol 1.1), pinned by web/api.lock.
 const published = JSON.parse(
   readFileSync(new URL("../../contract/vectors-v1.1.json", import.meta.url), "utf8"),
 ) as Published;

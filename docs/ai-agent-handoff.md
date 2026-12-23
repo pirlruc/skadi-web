@@ -46,8 +46,7 @@ Pinned reusable workflows: `commondevops` v6.32.0, `containerdevops` 6.26.0, `no
 - Nothing caches an answer of the API.
 - Key trust (protocol section 7 of skadi-api): `crypto/envelope.ts` (fingerprint, address check, key match),
   `vault/trust.ts`, `vault/teamKey.ts`, `vault/migrate.ts` (`people` for old vaults), `vault/state.ts`
-  (`choose`, rollback rule), `vault/rebase.ts`. The vectors are `web/contract/vectors-v1.1.json`; move it
-  under `api.lock` when the lock moves to skadi-api 1.1.0. The audit-key handover (7.8) is not built.
+  (`choose`, rollback rule), `vault/rebase.ts`. The vectors are `web/contract/vectors-v1.1.json`, pinned by `api.lock` (skadi-api v1.1.0). The audit-key handover (7.8) is not built.
 - What the app keeps on the device (WEB-DATA-002): IndexedDB `skadi.vaults` (encrypted vault documents),
   localStorage (theme), Cache Storage `skadi-<version>` and `skadi-meta` (shell files, no API answer).
   Sign-out and account deletion lock the vault and clear the query and mutation caches.
@@ -90,6 +89,7 @@ Pinned reusable workflows: `commondevops` v6.32.0, `containerdevops` 6.26.0, `no
 ## Recent history
 
 - Wave 1 started on 2026-12-19 and ends with 1.0.0.
+- The list of races, the ranking and its preview accept `limit` and `cursor` since skadi-api 1.1.0. The app sends neither, so it gets up to 500 rows as before; adopt paging if a team can exceed that.
 - Wave 2 (epics SKW-009 and SKW-010): key trust, headers, scanner, and the web guardrail pack, before 1.1.0.
 - 1.0.1 moves to Vite 8, ESLint 10, React Router 8, jsdom 31, and knip 6.
 

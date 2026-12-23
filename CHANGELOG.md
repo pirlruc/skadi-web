@@ -46,7 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The app needs skadi-api 1.0.0 or later. The contract files are the ones of that release.
+- The app needs skadi-api 1.1.0 or later. The contract files, the generated client, and the vectors of
+  protocol 1.1 are the ones of that release, and the browser tests run against its image.
 - The hosted checks move to nodedevops 1.10.0, commondevops v6.31.0, and containerdevops 6.26.0. The
   coverage floors and the complexity limit come from the pinned guardrails profile.
 - The browser tests run on every pull request: Playwright, accessibility of the sign-in pages, and the
