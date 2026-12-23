@@ -180,7 +180,8 @@ test("the first page lists several teams, and opens the only one", async () => {
   await see("Tartarugas");
   await see(/Uma equipa pediu/);
   const app = await open("/");
-  assert.equal(app.place(), teamPath);
+  // The redirect to the only team waits for /auth/me, so it can land after open() returns.
+  await until(() => assert.equal(app.place(), teamPath));
 });
 
 test("unknown pages and a server without an answer", async () => {
