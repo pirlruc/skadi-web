@@ -17,6 +17,8 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKW-008` Installable app and notices | Done. `web/pwa/`, `web/src/ui/notices/` |
 | `SKW-009` Vault, key trust, and review findings | Done in 1.1.0. `web/src/vault/trust.ts`, `web/src/vault/teamKey.ts`, `web/src/vault/state.ts` |
 | `SKW-010` Headers, scanner findings, and web pack gaps | Done in 1.1.0. `web/e2e/`, `web/nginx.conf`, `web/src/api/paging.ts` |
+| `SKW-011` Local browser checks | Open: axe and installable-app checks in the local gate, unique test project and ports |
+| `SKW-012` Dependabot git registry | Open |
 
 ## Commands / CI
 
@@ -78,12 +80,17 @@ Pinned reusable workflows: `commondevops` v6.32.0, `containerdevops` 6.26.0, `no
 - The CSP has `style-src 'self'`. Any inline style, including a `style` prop with a computed value, is blocked and fails the e2e fixture. Use classes.
 - The service worker keeps the cache of the previous version (`skadi-meta` entry `/current`) until `clean()` runs after activation.
 - pdfjs-dist 6 has no `isEvalSupported` option, so it cannot be turned off. The CSP allows `wasm-unsafe-eval` only.
-- Two moderate npm advisories (minimatch through `@stryker-mutator/core`) have no fixed release. The tool is dev-only.
+- `@stryker-mutator/core` pins `minimatch ~10.2`, which has two advisories. `web/package.json` overrides it to 11.x under Stryker only (#49). Drop the override when Stryker moves to minimatch 11.
+- Dependabot cannot clone the private submodules: no updates entry attaches a git registry, so security updates fail with "Cloning of submodule failed" (`SKW-012`). Until then, fix an advisory by hand.
+- `scripts/e2e.sh` uses a fixed Compose project and fixed ports, so two local gates on one machine break each other's browser tests. Run one at a time until `SKW-011-T2`.
+- The machine default `node` may be 22; the web tests need Node 24. The gate runs them in containers, but a direct `npm test` or Stryker run needs Node 24 first on `PATH`.
 
 - The local gate moves `.cache` away while it checks ignore dates, because `commondevops` has its own.
 
 ## Suggested next work
 
+- `SKW-011`: run the hosted axe and installable-app checks locally (CI-008, deviation of wave 2), and make the browser test stack unique per run.
+- `SKW-012`: attach the git registry to every Dependabot entry.
 - Move to TypeScript 7 when `openapi-typescript` and `typescript-eslint` accept it. Then remove its
   entry under `ignore` in `.github/dependabot.yml`.
 - Move to a newer LTS of Node in one step: the gates, `web/Dockerfile`, `docker-compose.e2e.yml`, the
@@ -94,6 +101,7 @@ Pinned reusable workflows: `commondevops` v6.32.0, `containerdevops` 6.26.0, `no
 - Wave 1 started on 2026-12-19 and ends with 1.0.0.
 - Wave 2 (epics SKW-009 and SKW-010): key trust, headers, scanner, and the web guardrail pack. Released as 1.1.0 on 2026-12-23 with the skadi-api 1.1.0 contract (#47).
 - The hosted signed-out axe step reads only the open forms: a signed-out visit to an unknown address goes to sign-in. The local gate does not run that step.
+- #49 (after 1.1.0) overrides minimatch under Stryker for two advisories; no release, dev-only.
 - 1.0.1 moves to Vite 8, ESLint 10, React Router 8, jsdom 31, and knip 6.
 
-*Last updated: 2026-12-23.*
+*Last updated: 2026-12-23 — wave 2 close: minimatch override, SKW-011 and SKW-012 in the backlog.*
