@@ -1,4 +1,4 @@
-# Pin is commondevops v6.31.0. scripts_ref must equal that SHA (CI-034).
+# Pin is commondevops v6.32.0. scripts_ref must equal that SHA (CI-034).
 # Named ops so it does not share the ci workflow name or concurrency group.
 # Guardrails is PRIVATE; the token is required.
 # common-policy runs the ignore dates (DOCKER-SEC-001) and the workflow policy (CI-025, CI-058).
@@ -20,59 +20,59 @@ jobs:
   docs:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: d234216b59db46b921ff431439f2693beb42cb78
 
   policy:
     permissions:
       contents: read
       actions: read
-    uses: pirlruc/commondevops/.github/workflows/common-policy.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-policy.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     secrets:
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
 
   pins:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
       pin_script: scripts/check-pins.sh
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: d234216b59db46b921ff431439f2693beb42cb78
 
   scaffold-verify:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
       blocking: true
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: d234216b59db46b921ff431439f2693beb42cb78
     secrets:
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
 
   threshold-drift:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-threshold-drift.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
       drift_script: scripts/check-threshold-drift.sh
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: d234216b59db46b921ff431439f2693beb42cb78
     secrets:
       checkout_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
 
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
       blocking: true
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: d234216b59db46b921ff431439f2693beb42cb78
 
   required:
     if: always()
     needs: [docs, policy, pins, scaffold-verify, threshold-drift, suppressions]
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
       results: ${{ toJSON(needs) }}

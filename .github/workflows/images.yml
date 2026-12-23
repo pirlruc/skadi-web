@@ -20,7 +20,7 @@ jobs:
   image-guard:
     permissions:
       pull-requests: read
-    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
       image_paths: |
         web/Dockerfile
@@ -99,6 +99,6 @@ jobs:
     if: always()
     needs: [image-guard, web-lint, web-build, web-scan, compose-smoke]
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
       results: ${{ toJSON(needs) }}

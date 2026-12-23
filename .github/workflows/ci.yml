@@ -1,4 +1,4 @@
-# nodedevops 1.10.0 and commondevops v6.31.0. uses: and devops_ref/scripts_ref are that tag's commit (CI-034).
+# nodedevops 1.10.0 and commondevops v6.32.0. uses: and devops_ref/scripts_ref are that tag's commit (CI-034).
 # Every job runs on a pull request. The browser tests need the skadi-api image of web/api.lock.
 
 name: ci
@@ -40,7 +40,7 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-client-contract.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-client-contract.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
       lock: web/api.lock
       client_path: web/src/api
@@ -80,8 +80,10 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-secret-leak.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      packages: read # the stack pulls the private skadi-api image of web/api.lock
+    uses: pirlruc/commondevops/.github/workflows/common-secret-leak.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
+      container_login: true
       # The test that enters the marked values of web/e2e/people.ts. The stack stays up for the logs.
       test_command: KEEP_STACK=1 sh scripts/e2e.sh --project=desktop race-day
       markers: leak-data/markers.env
@@ -91,6 +93,6 @@ jobs:
     if: always()
     needs: [node-quality, client-contract, browser, secret-leak]
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
       results: ${{ toJSON(needs) }}

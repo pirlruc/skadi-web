@@ -1,6 +1,6 @@
 # A tag push does the whole release in one run: checks, the signed image, the GitHub release, and the
 # image digests in its notes. A release that GITHUB_TOKEN creates raises no release event (CMN-REL-001),
-# so nothing here waits for one. uses: and scripts_ref are the commits of commondevops v6.31.0 and
+# so nothing here waits for one. uses: and scripts_ref are the commits of commondevops v6.32.0 and
 # containerdevops 6.26.0 (CI-034). sign stays false on common-release: the image publish signs the container.
 
 name: release
@@ -19,7 +19,7 @@ jobs:
   version-preflight:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-version-preflight.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-version-preflight.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
       sources: |
         web/package.json#version
@@ -32,10 +32,10 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
       blocking: true
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+      scripts_ref: d234216b59db46b921ff431439f2693beb42cb78
       license_engine: spdx-deny
       # SC-LIC-005: the org deny list, and the licenses that GPL-3.0-only cannot use.
       license_deny_list: '["AGPL-3.0-only","AGPL-3.0-or-later","SSPL-1.0","BUSL-1.1","CC-BY-NC-4.0","CC-BY-NC-SA-4.0","CC-BY-NC-ND-4.0","Commons-Clause","GPL-2.0-only","CDDL-1.0","CDDL-1.1","EPL-1.0","MPL-1.1","BSD-4-Clause","CPL-1.0"]'
@@ -93,7 +93,7 @@ jobs:
     needs: [supply-chain, web-publish]
     permissions:
       contents: write
-    uses: pirlruc/commondevops/.github/workflows/common-release.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-release.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
       tag: ${{ github.ref_name }}
       attach_sbom: true
@@ -118,6 +118,6 @@ jobs:
     permissions:
       contents: write
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
       images: ${{ needs.image-ref.outputs.image }}

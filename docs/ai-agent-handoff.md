@@ -32,7 +32,7 @@ digest, and `scripts/check-api-image.sh` fails when the API image is not the rel
 `web/api.lock` follows the lock format of the scaffold (`repository`, `tag`, and files with paths from the
 repository root). `npm run contract -- check --release` and `-- update vX.Y.Z` run its script.
 
-Pinned reusable workflows: `commondevops` v6.31.0, `containerdevops` 6.26.0, `nodedevops` 1.10.0.
+Pinned reusable workflows: `commondevops` v6.32.0, `containerdevops` 6.26.0, `nodedevops` 1.10.0.
 
 ## Conventions
 

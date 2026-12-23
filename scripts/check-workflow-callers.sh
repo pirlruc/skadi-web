@@ -4,7 +4,7 @@ set -eu
 
 ROOT="$(git rev-parse --show-toplevel)"
 cd "${ROOT}"
-COMMON=080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+COMMON=d234216b59db46b921ff431439f2693beb42cb78
 CONTAINER=3c61eb4aecb95e65638d79f125a109e4bfba20b9
 NODE=d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
 
