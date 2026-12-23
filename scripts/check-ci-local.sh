@@ -66,6 +66,6 @@ echo "skipped: web-lint, web-scan, compose-smoke headers (the hosted containerde
 
 echo "==> browser tests (browser, secret-leak)"
 sh scripts/e2e.sh
-echo "skipped: browser axe and installable-app checks, image-guard (Dependabot only), web-publish, release (tag push), mutation-node (schedule)"
+echo "skipped: browser axe and installable-app checks, image-guard (Dependabot only), web-publish, release (tag push), mutation-node (schedule; npm run mutation:<group> runs one group of it here)"
 
 echo "==> check-ci-local passed"

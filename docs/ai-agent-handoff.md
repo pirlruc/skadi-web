@@ -70,9 +70,14 @@ Pinned reusable workflows: `commondevops` v6.32.0, `containerdevops` 6.26.0, `no
 - BuildKit of Docker 28, which CI uses, gives a folder made by `COPY --chmod` the mode 0755. So the
   Dockerfile copies the folder above `/tmp`.
 - nginx appends to `X-Forwarded-For`. The API counts from the right with `TRUSTED_PROXIES`.
-- The mutation score runs from `mutation-node.yml` every Sunday (about 90 minutes, `node-mutation` at 1.10.0). It
-  reads the floor from the pinned node profile. The score was 89.5 on 2026-12-20. To run it here, use the full
-  Node 24 image, because the slim one has no `ps`: `npx stryker run` in `web/`.
+- The mutation score runs from `mutation-node.yml` every Sunday as four `node-mutation` jobs (1.10.0): crypto, vault
+  (content, log, and share), fields, and logic. The command runner of Stryker has no per-test coverage, so
+  every mutant runs the whole test command; one command over all groups took 24 s a mutant hosted, and 1426 mutants
+  passed the 150-minute limit (cancelled on 2026-12-23). Each job runs `npm run mutation:<group>`, which mutates that
+  group and runs only `test:mutation:<group>`. Each group meets the floor of the pinned node profile on its own.
+  Stryker counts a timeout as killed, so read the `# timeout` column too. To run one here, use the full Node 24 image,
+  because the slim one has no `ps`: `npm run mutation:crypto` in `web/`. `src/ui/vault/vault.test.tsx` runs Argon2id
+  at the enforced minimum and takes 12 s, so only the vault group runs it.
 - The GHCR package skadi-api must let this repository pull it, or the hosted browser tests cannot start the stack.
 - A GITHUB_TOKEN release raises no `release` event. `release.yml` therefore publishes the image, creates the
   release, and writes the digests in one run on the tag push, and `images.yml` no longer publishes.
@@ -104,4 +109,4 @@ Pinned reusable workflows: `commondevops` v6.32.0, `containerdevops` 6.26.0, `no
 - #49 (after 1.1.0) overrides minimatch under Stryker for two advisories; no release, dev-only.
 - 1.0.1 moves to Vite 8, ESLint 10, React Router 8, jsdom 31, and knip 6.
 
-*Last updated: 2026-12-23 — wave 2 close: minimatch override, SKW-011 and SKW-012 in the backlog.*
+*Last updated: 2026-12-23 — mutation-node split into four groups (crypto, vault, fields, logic), each over the floor.*
