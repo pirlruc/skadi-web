@@ -69,9 +69,20 @@ jobs:
       blocking: true
       scripts_ref: d234216b59db46b921ff431439f2693beb42cb78
 
+  secrets-sast:
+    permissions:
+      contents: read
+      packages: read # the job runs in the private ci-lint image
+    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
+    with:
+      blocking: true
+      scripts_ref: d234216b59db46b921ff431439f2693beb42cb78
+    secrets:
+      checkout_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
+
   required:
     if: always()
-    needs: [docs, policy, pins, scaffold-verify, threshold-drift, suppressions]
+    needs: [docs, policy, pins, scaffold-verify, threshold-drift, suppressions, secrets-sast]
     permissions: {}
     uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
