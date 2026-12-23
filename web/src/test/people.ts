@@ -64,17 +64,19 @@ export async function teamKeyFor(
 }
 
 /** Keep the vault as the server does. */
-export function vaultRoutes(first: Schemas["VaultView"] | null): Routes {
-  let held = first;
+export function vaultRoutes(
+  first: Schemas["VaultView"] | null,
+  box: { held: Schemas["VaultView"] | null } = { held: first },
+): Routes {
   return {
-    "GET /me/vault": () => held,
+    "GET /me/vault": () => box.held,
     "PUT /me/vault": ({ body }: { body: unknown }) => {
       const sent = body as Schemas["VaultBody"];
-      if (sent.based_on !== (held?.revision ?? 0)) {
+      if (sent.based_on !== (box.held?.revision ?? 0)) {
         return new Reply(409, "vault_changed", "O cofre mudou noutro dispositivo.");
       }
-      held = { ...sent, backup: sent.backup ?? null, updated_at: inDays(0) };
-      return held;
+      box.held = { ...sent, backup: sent.backup ?? null, updated_at: inDays(0) };
+      return box.held;
     },
   };
 }

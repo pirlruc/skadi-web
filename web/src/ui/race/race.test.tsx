@@ -57,6 +57,8 @@ test("a race page shows facts, documents, prices, the map, and the height profil
   await see("100 a 400 m de altitude");
   await press("Longo", section("Distâncias"));
   await see(/1\s?500 m/);
+  assert.equal(screen.queryByRole("application", { name: /Mapa de Trail/ }), null);
+  await press("Mostrar mapa");
   assert.ok(await screen.findByRole("application", { name: /Mapa de Trail/ }));
 });
 

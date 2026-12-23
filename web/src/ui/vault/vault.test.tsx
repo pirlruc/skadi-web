@@ -11,6 +11,7 @@ import {
   fill,
   open,
   press,
+  Reply,
   section,
   see,
   settle,
@@ -26,7 +27,7 @@ import {
   vaultOf,
   vaultRoutes,
 } from "../../test/people.ts";
-import { openWithPassphrase } from "../../vault/content.ts";
+import { openWithPassphrase, withContent } from "../../vault/content.ts";
 import { vaultFile } from "../../vault/file.ts";
 import { forgetVault, readVault, writeVault } from "../../vault/store.ts";
 
@@ -438,4 +439,60 @@ test("an empty log, and an action that fails to be kept", async () => {
   fill({ "Frase-passe do cofre": PHRASE });
   await press("Abrir");
   await see("Ainda não há acessos");
+});
+
+test("an edit after another device saved is rebased on its backup, and keeps both changes", async () => {
+  const { open: vault, server } = await vaultOf();
+  const box = { held: server as Schemas["VaultView"] | null };
+  const app = await open("/cofre", vaultRoutes(server, box));
+  await unlock();
+  const other = await withContent(vault, { profile: { ...PROFILE, shirt_size: "L" } });
+  box.held = serverVault(other);
+  fill({ "Aprovar quando me inscrevo": true });
+  await until(() => assert.equal((app.sent("PUT /me/vault") as VaultBody[]).length, 2));
+  const [refused, saved] = app.sent("PUT /me/vault") as VaultBody[];
+  assert.equal(refused?.based_on, vault.document.revision);
+  assert.deepEqual(
+    [saved?.based_on, saved?.revision],
+    [other.document.revision, other.document.revision + 1],
+  );
+  const kept = await openWithPassphrase(saved!.backup!, PHRASE);
+  assert.equal(kept.content.profile.shirt_size, "L");
+  assert.equal(kept.content.consent, "signup");
+});
+
+test("an edit without a backup to rebase on is refused, and nothing is written over", async () => {
+  const { open: vault, server } = await vaultOf();
+  const box = { held: server as Schemas["VaultView"] | null };
+  const app = await open("/cofre", vaultRoutes(server, box));
+  await unlock();
+  box.held = serverVault(await withContent(vault, {}), false);
+  fill({ "Aprovar quando me inscrevo": true });
+  await see(/o servidor não guarda uma cópia/);
+  assert.equal((app.sent("PUT /me/vault") as VaultBody[]).length, 1);
+});
+
+test("a backup that goes back in time is not used, and the person is told", async () => {
+  const { open: first } = await vaultOf();
+  const later = await withContent(await withContent(first, {}), { consent: "signup" });
+  await writeVault({ document: later.document, synced: later.document.revision, backup: true });
+  const old = { ...serverVault(first), revision: later.document.revision };
+  await open("/cofre", vaultRoutes(old));
+  await see(/mais antiga do que a deste dispositivo/);
+  await unlock();
+  assert.ok(control("Aprovar quando me inscrevo").checked);
+});
+
+test("a sign-out that fails still locks the vault", async () => {
+  const { server } = await vaultOf();
+  await open("/cofre", {
+    ...vaultRoutes(server),
+    "POST /auth/logout": new Reply(500, "down", "Não deu."),
+  });
+  await unlock();
+  await press("Conta");
+  await press("Sair");
+  await see("Não deu.");
+  await press("Cofre, fechado");
+  await see("Abrir o cofre");
 });

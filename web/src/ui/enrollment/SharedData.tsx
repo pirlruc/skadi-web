@@ -77,6 +77,7 @@ function OpenTable({ opened }: { opened: Opened }) {
     );
     download(file, `inscricoes.${kind}`);
   });
+  const warning = `Vais guardar ${count(lines.length, "linha", "linhas")} com os campos: ${head.join(", ")}. O ficheiro não fica cifrado. Continuar?`;
   return (
     <>
       <Wide label="Tabela de dados">
@@ -105,10 +106,10 @@ function OpenTable({ opened }: { opened: Opened }) {
       </Wide>
       <Failure text={save.error} />
       <div className="flex flex-wrap gap-2">
-        <Action busy={save.busy} onClick={() => save.act("xlsx")}>
+        <Action busy={save.busy} confirm={warning} onClick={() => save.act("xlsx")}>
           Exportar XLSX
         </Action>
-        <Action busy={save.busy} onClick={() => save.act("csv")}>
+        <Action busy={save.busy} confirm={warning} onClick={() => save.act("csv")}>
           Exportar CSV
         </Action>
       </div>

@@ -175,8 +175,19 @@ test("shared data opens only in the browser, and an export is reported before th
       files.at(-1)!.name = this.download;
     },
   );
+  const asked: string[] = [];
+  t.mock.method(window, "confirm", (question: string) => (asked.push(question), true));
   await press("Exportar CSV");
   await until(() => assert.equal(files.length, 1));
+  assert.match(
+    asked[0]!,
+    /Vais guardar 1 linha com os campos: .*Nome.*O ficheiro não fica cifrado/,
+  );
+  // Whoever says no gets no file, and the log is not written.
+  t.mock.method(window, "confirm", () => false);
+  await press("Exportar XLSX");
+  assert.equal(files.length, 1);
+  t.mock.method(window, "confirm", () => true);
   await press("Exportar XLSX");
   await until(() => assert.equal(files.length, 2));
   assert.deepEqual(
