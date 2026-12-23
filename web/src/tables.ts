@@ -39,10 +39,16 @@ export function readCsv(text: string): Table {
 }
 
 const NUMBER = /^[+-]?\d+(?:[.,]\d+)?$/;
+const FORMULA_START = /^[=+\-@]/;
+const CONTROL_START = /^[\t\r\n]/;
 
-/** Keep a spreadsheet from running a value as a formula. Plain numbers stay as they are. */
+/**
+ * Keep a spreadsheet from running a value as a formula, also after spaces or a line break that it
+ * skips. Plain numbers stay as they are.
+ */
 function harmless(value: string): string {
-  return /^[=+\-@\t\r]/.test(value) && !NUMBER.test(value) ? `'${value}` : value;
+  const risky = CONTROL_START.test(value) || FORMULA_START.test(value.trimStart());
+  return risky && !NUMBER.test(value) ? `'${value}` : value;
 }
 
 /** Write CSV that a Portuguese spreadsheet opens as a table. */

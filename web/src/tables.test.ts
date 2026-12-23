@@ -28,6 +28,31 @@ test("CSV never holds a formula, and phone numbers stay readable", () => {
   assert.equal(text, '\uFEFF"\'=1+1";"+351900000000";"-2";"\'@x";"a""b";"\'\tx"\r\n');
 });
 
+test("CSV neutralises a formula after a space or a line break, and keeps numbers", () => {
+  const cells = [
+    " =1+1",
+    "\n=2",
+    "  +cmd",
+    "\u00a0@x",
+    " -2",
+    "-2",
+    "-2,5",
+    "+351900000000",
+    "a =b",
+  ];
+  const text = writeCsv([cells]);
+  assert.equal(
+    text,
+    '\uFEFF"\' =1+1";"\'\n=2";"\'  +cmd";"\'\u00a0@x";"\' -2";"-2";"-2,5";"+351900000000";"a =b"\r\n',
+  );
+});
+
+test("an XLSX file keeps every kind of cell as text, with no formula", async () => {
+  const table = [["-2", "-2,5", "-0.5", "@x", "+351900000000", "=SUM(A1)", "1E3"]];
+  const blob = await tableFile(table, "xlsx");
+  assert.deepEqual(await readTable(new File([blob], "a.xlsx")), table);
+});
+
 test("an XLSX file comes back as it was written, without formulas", async () => {
   const table = [
     ["Nome", "Telefone"],
