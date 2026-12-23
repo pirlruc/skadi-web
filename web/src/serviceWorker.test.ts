@@ -17,6 +17,7 @@ function start(
   const urlOf = (request: string | { url: string }) =>
     new URL(typeof request === "string" ? request : request.url, ORIGIN).pathname;
   const cache = {
+    match: async (request: string | { url: string }) => stored.get(urlOf(request)),
     addAll: async (files: string[]) =>
       files.forEach((file) => stored.set(file, new Response(`cached ${file}`))),
     put: async (request: { url: string }, answer: Response) =>
@@ -74,9 +75,18 @@ test("the app opens without a connection, and old caches go", async () => {
   const worker = start(offline);
   await worker.send("install");
   await worker.send("activate");
-  assert.deepEqual([...worker.names], ["skadi-new"]);
+  assert.deepEqual([...worker.names].sort(), ["skadi-meta", "skadi-new"]);
   const page = await worker.ask("/equipas/1", { mode: "navigate" });
   assert.equal(await page!.text(), "cached /");
+});
+
+test("the cache of the version before stays, so a page that is open can load its parts", async () => {
+  const worker = start(offline);
+  worker.stored.set("/current", new Response("skadi-old"));
+  await worker.send("install");
+  await worker.send("activate");
+  assert.deepEqual([...worker.names].sort(), ["skadi-meta", "skadi-new", "skadi-old"]);
+  assert.equal(await worker.stored.get("/current")!.text(), "skadi-new");
 });
 
 test("answers of the API never reach a cache", async () => {

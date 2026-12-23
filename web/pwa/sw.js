@@ -8,12 +8,23 @@ self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
 });
 
+const META = "skadi-meta";
+
+/**
+ * Drop the caches of older versions, but keep the one of the version before this. A page that is still
+ * open from that version can ask for a part of the app that it has not loaded yet.
+ */
+async function clean() {
+  const meta = await caches.open(META);
+  const before = await (await meta.match("/current"))?.text();
+  await meta.put("/current", new Response(CACHE));
+  const keep = new Set([CACHE, META, before]);
+  const names = await caches.keys();
+  await Promise.all(names.filter((name) => !keep.has(name)).map((name) => caches.delete(name)));
+  await self.clients.claim();
+}
+
 self.addEventListener("activate", (event) => {
-  const clean = async () => {
-    const names = await caches.keys();
-    await Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name)));
-    await self.clients.claim();
-  };
   event.waitUntil(clean());
 });
 
