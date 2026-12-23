@@ -41,11 +41,11 @@ jobs:
       node_version: "24"
       mutation_command: npm run mutation:vault
       concurrency_suffix: vault
-      timeout_minutes: 90
+      timeout_minutes: 120
     secrets:
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
-  mutation-logic:
+  mutation-tables:
     permissions:
       contents: read
     uses: pirlruc/nodedevops/.github/workflows/node-mutation.yml@d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9 # 1.10.0
@@ -53,8 +53,22 @@ jobs:
       devops_ref: d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
       working_directory: web
       node_version: "24"
-      mutation_command: npm run mutation:logic
-      concurrency_suffix: logic
+      mutation_command: npm run mutation:tables
+      concurrency_suffix: tables
+      timeout_minutes: 90
+    secrets:
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  mutation-rules:
+    permissions:
+      contents: read
+    uses: pirlruc/nodedevops/.github/workflows/node-mutation.yml@d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9 # 1.10.0
+    with:
+      devops_ref: d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
+      working_directory: web
+      node_version: "24"
+      mutation_command: npm run mutation:rules
+      concurrency_suffix: rules
       timeout_minutes: 90
     secrets:
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
