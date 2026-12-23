@@ -248,12 +248,23 @@ test("a file that is too big, too long, or unpacks to too much is refused", asyn
   assert.equal(unpackedSize(new ArrayBuffer(30)), Number.POSITIVE_INFINITY);
 });
 
-test("a table that was written is read back, for any cell that is plain text", () => {
-  // A cell starts with a letter, so nothing is made harmless, and holds what a name or a note can hold.
+test("a quoted cell keeps its spaces and line breaks, and a loose cell is trimmed", () => {
+  assert.deepEqual(readCsv('"a\n";"  b  ";  c  '), [["a\n", "  b  ", "c"]]);
+  assert.deepEqual(readCsv(writeCsv([["a\n", "a"]])), [["a\n", "a"]]);
+});
+
+/** What `writeCsv` makes of a cell: a formula or a line break at the start gets a quote mark. */
+function neutralised(cell: string): string {
+  const risky = /^[\t\r\n]/.test(cell) || /^[=+\-@]/.test(cell.trimStart());
+  return risky && !/^[+-]?\d+(?:[.,]\d+)?$/.test(cell) ? `'${cell}` : cell;
+}
+
+test("a table that was written is read back, with a formula made harmless", async () => {
+  const first = fc.constantFrom(..."abcxyzABC019=+-@ \n\t");
   const cell = fc
-    .tuple(fc.constantFrom(..."abcxyzABCXYZ019"), fc.stringMatching(/^[a-zA-Z0-9 ;,"\n]{0,12}$/))
-    .map(([first, rest]) => `${first}${rest}`);
-  fc.assert(
+    .tuple(first, fc.stringMatching(/^[a-zA-Z0-9 ;,"\n\t]{0,12}$/))
+    .map(([head, rest]) => `${head}${rest}`);
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 5 }).chain((width) =>
         fc.array(fc.array(cell, { minLength: width, maxLength: width }), {
@@ -262,8 +273,19 @@ test("a table that was written is read back, for any cell that is plain text", (
         }),
       ),
       (table) => {
-        assert.deepEqual(readCsv(writeCsv(table)), table);
+        assert.deepEqual(
+          readCsv(writeCsv(table)),
+          table.map((row) => row.map(neutralised)),
+        );
       },
     ),
   );
+});
+
+test("a separator inside quotes does not choose the separator of the file", () => {
+  assert.deepEqual(readCsv(writeCsv([["a", "x\ty\tz\t"]])), [["a", "x\ty\tz\t"]]);
+  assert.deepEqual(readCsv('"a,b,c,d";"e"\n"f";"g"'), [
+    ["a,b,c,d", "e"],
+    ["f", "g"],
+  ]);
 });

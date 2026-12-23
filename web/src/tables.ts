@@ -4,9 +4,12 @@ export type Table = string[][];
 
 const SEPARATORS = ["\t", ";", ","] as const;
 
-/** Choose the separator that the first lines use most. */
+/** Choose the separator that the first lines use most. Text between quotes does not count. */
 function separatorOf(text: string): string {
-  const head = text.split("\n", 10).join("\n");
+  const head = text
+    .split("\n", 10)
+    .join("\n")
+    .replaceAll(/"(?:[^"]|"")*"/g, "");
   const counted = SEPARATORS.map((mark) => ({ mark, count: head.split(mark).length }));
   return counted.reduce((best, item) => (item.count > best.count ? item : best)).mark;
 }
@@ -29,7 +32,8 @@ export function readCsv(text: string): Table {
     if (!all && row.length === 0) {
       continue;
     }
-    row.push((quoted?.replaceAll('""', '"') ?? plain ?? "").trim());
+    // What a person typed between quotes is kept as it is. Only loose text is trimmed.
+    row.push(quoted === undefined ? (plain ?? "").trim() : quoted.replaceAll('""', '"'));
     if (end !== mark) {
       table.push(row);
       row = [];
