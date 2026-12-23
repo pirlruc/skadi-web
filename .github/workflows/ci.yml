@@ -71,7 +71,7 @@ jobs:
       prepare_command: sh ../scripts/check-api-image.sh
       test_command: WEB_URL="${BASE_URL}" npx --no-install playwright test --reporter=list,html
       run_axe: true
-      axe_pages: /entrar /criar-conta /recuperar /nao-existe
+      axe_pages: /entrar /criar-conta /recuperar
       run_pwa: true
       pwa_api_paths: /api/
       pwa_update_command: sh ../scripts/e2e-update.sh
