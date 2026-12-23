@@ -4,7 +4,7 @@
 # SKADI_API_IMAGE chooses another API. The default is the release in web/api.lock, pinned by digest.
 # SHOTS=1 also writes a picture of every page to web/test-results/shots.
 # KEEP_STACK=1 leaves the stack running and does not search: the hosted secret-leak job does both.
-# The data that the search reads is in leak-data/.
+# The data that the search reads is in leak-data/. A fresh checkout gets web/node_modules from the lockfile.
 set -eu
 
 cd "$(git rev-parse --show-toplevel)"
@@ -26,7 +26,8 @@ $COMPOSE up --wait --build --quiet-pull
 
 docker run --rm --network host --ipc host -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$ROOT/web:/src" -w /src \
 	-e CI=1 -e WEB_URL="http://127.0.0.1:$WEB_PORT" -e MAIL_URL="http://127.0.0.1:$MAILPIT_PORT" \
-	-e SHOTS="${SHOTS:+test-results/shots}" "$PLAYWRIGHT_IMAGE" npx playwright test "$@"
+	-e SHOTS="${SHOTS:+test-results/shots}" "$PLAYWRIGHT_IMAGE" \
+	sh -c 'if [ ! -d node_modules ]; then npm ci --no-audit --no-fund; fi; exec npx --no-install playwright test "$@"' playwright "$@"
 
 echo "==> what the server kept"
 rm -rf "$LEAK"
