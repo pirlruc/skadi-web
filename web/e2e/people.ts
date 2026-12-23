@@ -43,7 +43,8 @@ export async function linkFor(
       const { Text } = (await (
         await request.get(`${MAIL}/api/v1/message/${message.ID}`)
       ).json()) as { Text: string };
-      link ||= new RegExp(`/${page}#\\S+`).exec(Text)?.[0] ?? "";
+      const start = Text.indexOf(`/${page}#`);
+      link ||= start < 0 ? "" : (Text.slice(start).split(/\s/, 1)[0] ?? "");
     }
     expect(link).not.toBe("");
   }).toPass({ timeout: 30_000 });

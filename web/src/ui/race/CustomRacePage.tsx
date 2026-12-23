@@ -23,11 +23,20 @@ const LINKS = [
   ["results_url", "Resultados"],
 ] as const;
 
+/** The number of a field such as `distance-0-name`, or nothing for another field. */
+function rowNumber(key: string, group: string): string[] {
+  const prefix = `${group}-`;
+  const suffix = "-name";
+  if (!key.startsWith(prefix) || !key.endsWith(suffix)) {
+    return [];
+  }
+  const middle = key.slice(prefix.length, key.length - suffix.length);
+  return /^\d+$/.test(middle) ? [middle] : [];
+}
+
 /** Read the rows of a repeated group, such as `distance-0-name`. */
 function rows<T>(form: FormData, group: string, read: (name: string) => T): T[] {
-  const numbers = [...form.keys()].flatMap(
-    (key) => new RegExp(`^${group}-(\\d+)-name$`).exec(key)?.[1] ?? [],
-  );
+  const numbers = [...form.keys()].flatMap((key) => rowNumber(key, group));
   return numbers.map((number) => read(`${group}-${number}`));
 }
 

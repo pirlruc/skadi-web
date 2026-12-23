@@ -11,10 +11,17 @@ function separatorOf(text: string): string {
   return counted.reduce((best, item) => (item.count > best.count ? item : best)).mark;
 }
 
+/** One literal expression for each separator, so no pattern is built from text. */
+const CELLS: Record<string, RegExp> = {
+  "\t": /(?:"((?:[^"]|"")*)"|([^\t\r\n]*))(\t|\r?\n|$)/g,
+  ";": /(?:"((?:[^"]|"")*)"|([^;\r\n]*))(;|\r?\n|$)/g,
+  ",": /(?:"((?:[^"]|"")*)"|([^,\r\n]*))(,|\r?\n|$)/g,
+};
+
 /** Read CSV with commas, semicolons, or tabs. Empty lines are left out. */
 export function readCsv(text: string): Table {
   const mark = separatorOf(text);
-  const cell = new RegExp(`(?:"((?:[^"]|"")*)"|([^${mark}\\r\\n]*))(${mark}|\\r?\\n|$)`, "g");
+  const cell = CELLS[mark];
   const table: Table = [];
   let row: string[] = [];
   const source = text.replace(/^\uFEFF/, "");
