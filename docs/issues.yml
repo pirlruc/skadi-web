@@ -388,3 +388,67 @@ milestones:
             instructions:
               files: [web/src/main.tsx, web/src/vault/, web/src/tables.ts]
             verification: [npm run test:coverage]
+
+      - id: SKW-011
+        status: open
+        title: Run every hosted browser check in the local gate
+        overview:
+          problem: >-
+            The local gate skips the axe and installable-app steps of the hosted browser job, so a
+            page change that fails them is found only on GitHub (CI-008). The browser tests also
+            use a fixed Compose project name and fixed ports, so two local gates on one machine
+            break each other's tests.
+          goal: The local gate runs the axe and installable-app checks from the pinned nodedevops scripts, and two gates can run at once.
+        decision: >-
+          In the context of a local gate that should match the hosted jobs, facing browser checks
+          that only run on GitHub and a test stack with fixed names, we decided to run the pinned
+          nodedevops axe and installable-app scripts locally and to give each run its own project
+          name and free ports, to achieve local parity, accepting a longer local run.
+        acceptance_criteria:
+          - The local gate runs the axe check on the same pages as CI and the installable-app check
+          - The browser tests use a project name and ports unique to the run
+          - The skipped-job list of the local gate no longer names the axe and installable-app checks
+        guardrail_refs: [CI-008, WEB-A11Y-001]
+        tasks:
+          - id: SKW-011-T1
+            status: open
+            title: Run the axe and installable-app checks in the local gate
+            instructions:
+              files: [scripts/check-ci-local.sh, scripts/e2e.sh]
+            verification: [sh scripts/check-ci-local.sh]
+          - id: SKW-011-T2
+            status: open
+            title: Give each browser test run its own project name and ports
+            instructions:
+              files: [scripts/e2e.sh]
+            verification: [Two local gates started together both pass]
+
+      - id: SKW-012
+        status: open
+        title: Let Dependabot clone the private submodules
+        overview:
+          problem: >-
+            Dependabot clones the repository with its submodules for every ecosystem. The
+            scaffold and guardrails submodules are private, and no updates entry attaches a git
+            registry, so every security update fails with "Cloning of submodule failed" and an
+            advisory has to be fixed by hand. The DEPENDABOT_GITHUB_TOKEN secret already exists.
+          goal: Dependabot security updates open pull requests again.
+        decision: >-
+          In the context of Dependabot updates in a repository with private submodules, facing
+          security updates that cannot clone the repository, we decided to define the
+          github-private git registry with the Dependabot token and attach it to every updates
+          entry, to achieve security updates that run (SC-DEP-005), accepting one registries line
+          per entry.
+        acceptance_criteria:
+          - The registries block is defined and every updates entry lists github-private
+          - A Dependabot security or version run after the merge clones the submodules without an error
+        guardrail_refs: [SC-DEP-005]
+        tasks:
+          - id: SKW-012-T1
+            status: open
+            title: Define the git registry and attach it to every updates entry
+            instructions:
+              files: [.github/dependabot.yml]
+            verification:
+              - The Dependabot run log after the merge has no "Cloning of submodule failed"
+              - sh scripts/check-ci-local.sh
