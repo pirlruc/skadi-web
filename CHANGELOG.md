@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-23
+
 ### Security
 
 - Key trust: the app shows a fingerprint of each user key, derives the public key of a team key from

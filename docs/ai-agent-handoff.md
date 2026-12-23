@@ -15,6 +15,8 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 | `SKW-006` Enrollments and budget | Done. `web/src/ui/enrollment/` |
 | `SKW-007` Results and statistics | Done. `web/src/ui/results/`, `web/src/ui/statistics/` |
 | `SKW-008` Installable app and notices | Done. `web/pwa/`, `web/src/ui/notices/` |
+| `SKW-009` Vault, key trust, and review findings | Done in 1.1.0. `web/src/vault/trust.ts`, `web/src/vault/teamKey.ts`, `web/src/vault/state.ts` |
+| `SKW-010` Headers, scanner findings, and web pack gaps | Done in 1.1.0. `web/e2e/`, `web/nginx.conf`, `web/src/api/paging.ts` |
 
 ## Commands / CI
 
@@ -90,7 +92,8 @@ Pinned reusable workflows: `commondevops` v6.32.0, `containerdevops` 6.26.0, `no
 ## Recent history
 
 - Wave 1 started on 2026-12-19 and ends with 1.0.0.
-- Wave 2 (epics SKW-009 and SKW-010): key trust, headers, scanner, and the web guardrail pack, before 1.1.0.
+- Wave 2 (epics SKW-009 and SKW-010): key trust, headers, scanner, and the web guardrail pack. Released as 1.1.0 on 2026-12-23 with the skadi-api 1.1.0 contract (#47).
+- The hosted signed-out axe step reads only the open forms: a signed-out visit to an unknown address goes to sign-in. The local gate does not run that step.
 - 1.0.1 moves to Vite 8, ESLint 10, React Router 8, jsdom 31, and knip 6.
 
 *Last updated: 2026-12-23.*
