@@ -4,8 +4,9 @@ set -eu
 
 ROOT="$(git rev-parse --show-toplevel)"
 cd "${ROOT}"
-COMMON=b42163fe5b4b922f545fb1811d0397ac1d70af08
-CONTAINER=0932e93c135aff3a2fc90c358cd45a8cdbc13f4a
+COMMON=080d079a8e18be2ee4fb617e5204cc9a5368a6e1
+CONTAINER=3c61eb4aecb95e65638d79f125a109e4bfba20b9
+NODE=d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
 
 require() {
 	file=$1
@@ -24,15 +25,24 @@ require .github/workflows/security.yml "common-dependency-review.yml@${COMMON}"
 require .github/workflows/security.yml "common-codeql.yml@${COMMON}"
 require .github/workflows/security.yml "languages: javascript-typescript,actions"
 require .github/workflows/security.yml "common-scorecard.yml@${COMMON}"
-require .github/workflows/security.yml "AGPL-3.0-only,AGPL-3.0-or-later,SSPL-1.0,BUSL-1.1,CC-BY-NC-4.0,CC-BY-NC-SA-4.0,CC-BY-NC-ND-4.0"
+require .github/workflows/security.yml "AGPL-3.0-only,AGPL-3.0-or-later,SSPL-1.0,BUSL-1.1,CC-BY-NC-4.0,CC-BY-NC-SA-4.0,CC-BY-NC-ND-4.0,GPL-2.0-only,CDDL-1.0,CDDL-1.1,EPL-1.0,MPL-1.1,BSD-4-Clause,CPL-1.0"
 require .github/workflows/images.yml "container-lint.yml@${CONTAINER}"
 require .github/workflows/images.yml "container-build.yml@${CONTAINER}"
 require .github/workflows/images.yml "container-scan.yml@${CONTAINER}"
-require .github/workflows/images.yml "container-publish.yml@${CONTAINER}"
 require .github/workflows/images.yml "container-compose-smoke.yml@${CONTAINER}"
 require .github/workflows/images.yml "image_name: skadi-web"
-require .github/workflows/images.yml "sign: true"
-require .github/workflows/ci.yml "node-quality.yml@7b21c748677de117970eaf8dfdc06b0c2c7fcc48"
+require .github/workflows/images.yml "common-image-guard.yml@${COMMON}"
+require .github/workflows/release.yml "container-publish.yml@${CONTAINER}"
+require .github/workflows/release.yml "common-version-preflight.yml@${COMMON}"
+require .github/workflows/release.yml "common-release-digests.yml@${COMMON}"
+require .github/workflows/release.yml "sign: true"
+require .github/workflows/release.yml "GPL-2.0-only"
+require .github/workflows/ops.yml "common-policy.yml@${COMMON}"
+require .github/workflows/mutation-node.yml "node-mutation.yml@${NODE}"
+require .github/workflows/ci.yml "node-e2e.yml@${NODE}"
+require .github/workflows/ci.yml "common-client-contract.yml@${COMMON}"
+require .github/workflows/ci.yml "common-secret-leak.yml@${COMMON}"
+require .github/workflows/ci.yml "node-quality.yml@${NODE}"
 require .github/workflows/release.yml "common-release.yml@${COMMON}"
 require .github/workflows/release.yml "attach_sbom: true"
 require .github/workflows/release.yml "sign: false"
