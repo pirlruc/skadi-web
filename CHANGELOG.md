@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Lists that the API pages (the races and the ranking) are read to the end, and a repeated cursor or more than
+  20 pages is an error. A read is repeated after a 503 with `Retry-After`.
 - Prettier (`npm run format:check` runs in CI), property tests with fast-check for the vault
   queue, the choice of vault copy, and the CSV round trip, and a test of the app entry.
 - Browser tests: a 320 px width, WCAG 2.2 AA with every impact, a keyboard flow, a headers test

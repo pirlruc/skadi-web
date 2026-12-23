@@ -2,7 +2,8 @@
 
 import { queryOptions } from "@tanstack/react-query";
 
-import { ask, Problem, type Api, type Schemas } from "./client.ts";
+import { allPages } from "./paging.ts";
+import { ask, askPage, Problem, type Api, type Schemas } from "./client.ts";
 
 type Window = { first?: string; last?: string };
 
@@ -59,10 +60,17 @@ export function reads(api: Api) {
     races: (id: string, query: Window = {}) =>
       queryOptions({
         queryKey: ["races", id, query],
-        queryFn: () =>
-          ask(
-            api.GET("/api/v1/teams/{team_id}/races", { params: { path: { team_id: id }, query } }),
-          ),
+        queryFn: async () => {
+          const { items } = await allPages(async (cursor) => {
+            const { data, response } = await askPage(
+              api.GET("/api/v1/teams/{team_id}/races", {
+                params: { path: { team_id: id }, query: { ...query, cursor } },
+              }),
+            );
+            return { items: data, next: response.headers.get("X-Next-Cursor"), whole: data };
+          });
+          return items;
+        },
       }),
     race: (id: string, raceId: string) =>
       queryOptions({
@@ -147,7 +155,17 @@ export function reads(api: Api) {
     ranking: (id: string) =>
       queryOptions({
         queryKey: ["ranking", id],
-        queryFn: () => ask(api.GET("/api/v1/teams/{team_id}/ranking", team(id))),
+        queryFn: async (): Promise<Schemas["Ranking"]> => {
+          const { items, first } = await allPages(async (cursor) => {
+            const data = await ask(
+              api.GET("/api/v1/teams/{team_id}/ranking", {
+                params: { path: { team_id: id }, query: { cursor } },
+              }),
+            );
+            return { items: data.items, next: data.next_cursor, whole: data };
+          });
+          return { ...first, items, next_cursor: null };
+        },
       }),
     results: (id: string, raceId: string) =>
       queryOptions({

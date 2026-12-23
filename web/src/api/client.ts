@@ -2,6 +2,7 @@
 
 import createClient from "openapi-fetch";
 
+import { sendWithRetry } from "./retry.ts";
 import type { components, paths } from "./schema.d.ts";
 
 export type Schemas = components["schemas"];
@@ -49,10 +50,34 @@ export async function ask<T>(
   return answer.data as T;
 }
 
-/** Create the client. Writes carry the CSRF token of the session. */
-export function createApi(baseUrl: string, fetchImpl?: typeof fetch) {
+/** Wait for an answer, and return it with its headers, for the lists that are read a page at a time. */
+export async function askPage<T>(
+  call: Promise<{ data?: T; error?: unknown; response: Response }>,
+): Promise<{ data: T; response: Response }> {
+  const answer = await call.catch(() => {
+    throw OFFLINE;
+  });
+  if (!answer.response.ok) {
+    throw readProblem(answer.response.status, answer.error);
+  }
+  return { data: answer.data as T, response: answer.response };
+}
+
+/**
+ * Create the client. Writes carry the CSRF token of the session. A read that meets a 503 with
+ * `Retry-After` is repeated a few times (`sleep` is for tests).
+ */
+export function createApi(
+  baseUrl: string,
+  fetchImpl?: typeof fetch,
+  sleep?: (ms: number) => Promise<void>,
+) {
   let csrf = "";
-  const client = createClient<paths>({ baseUrl, ...(fetchImpl ? { fetch: fetchImpl } : {}) });
+  const client = createClient<paths>({
+    baseUrl,
+    fetch: (request: Request) =>
+      sendWithRetry((sent) => (fetchImpl ?? globalThis.fetch)(sent), request, sleep),
+  });
   client.use({
     onRequest({ request }) {
       if (csrf && request.method !== "GET") {
