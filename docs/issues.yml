@@ -257,7 +257,7 @@ milestones:
   - name: Wave 2
     epics:
       - id: SKW-009
-        status: open
+        status: done
         title: Fix the vault, the key trust, and the other findings of the review
         overview:
           problem: "The review of 1.0.1 found that the app trusts keys the server sends: the fingerprint of the team key and the public keys of the admins. It also found a lost update on the vault backup, an older backup accepted again, envelopes matched by the athlete alone, a CSV formula that survives a leading space, and decrypted values that stay in caches."
@@ -278,56 +278,56 @@ milestones:
         guardrail_refs: [APP-E2EE-002, APP-E2EE-004, APP-E2EE-006, APP-E2EE-007, APP-E2EE-008, APP-SHEET-001, APP-SHEET-002, APP-PII-003, APP-PII-004, NODE-TEST-002, NODE-TEST-006]
         tasks:
           - id: SKW-009-T1
-            status: open
+            status: done
             title: Derive the team key and refuse a mismatch (W1)
             instructions:
               files: [web/src/crypto/, web/src/vault/teamKey.ts, web/src/ui/team/]
             verification: [npm test]
           - id: SKW-009-T2
-            status: open
+            status: done
             title: Keep the compared user keys in the vault and migrate old vaults (W2)
             instructions:
               files: [web/src/vault/, web/src/ui/team/, web/src/ui/vault/]
             verification: [npm test]
           - id: SKW-009-T3
-            status: open
+            status: done
             title: Rebase a stale edit and refuse an older backup (W3, W4)
             instructions:
               files: [web/src/vault/state.ts, web/src/ui/vault/VaultProvider.tsx]
             verification: [npm test]
           - id: SKW-009-T4
-            status: open
+            status: done
             title: Check the address and the values of an envelope (W5, W7, W12)
             instructions:
               files: [web/src/crypto/envelope.ts, web/src/vault/openShared.ts]
             verification: [npm test]
           - id: SKW-009-T5
-            status: open
+            status: done
             title: Neutralise every spreadsheet formula and bound the imports (W6)
             instructions:
               files: [web/src/tables.ts, web/src/files.ts]
             verification: [npm test]
           - id: SKW-009-T6
-            status: open
+            status: done
             title: Clear caches on lock, drop the plain-text expiry reminder, bind the confirmation, and bound the audit log (W8, W9, W10, W11)
             instructions:
               files: [web/src/vault/, web/src/ui/vault/, web/src/ui/account/, web/src/ui/enrollment/]
             verification: [npm test]
           - id: SKW-009-T7
-            status: open
+            status: done
             title: Tell people what the vault does not prevent, and confirm before an export (APP-E2EE-004, APP-E2EE-008, APP-PII-004)
             instructions:
               files: [web/src/ui/vault/, web/src/ui/parts/]
             verification: [npm test]
           - id: SKW-009-T8
-            status: open
+            status: done
             title: Show the merged race notices and tolerate unknown actions and kinds (APP-HTTP-006)
             instructions:
               files: [web/src/labels.ts, web/src/ui/notices/, web/src/ui/vault/AccessLog.tsx]
             verification: [npm test]
 
       - id: SKW-010
-        status: open
+        status: done
         title: Fix the headers, the scanner findings, and the gaps of the web pack
         overview:
           problem: The content security policy allows inline styles, there is no cross-origin opener policy, the formatter is missing, the scanner found seven issues, and the web pack asks for checks that no test makes, such as a narrow screen, keyboard use, and the headers of every path.
@@ -347,43 +347,43 @@ milestones:
         guardrail_refs: [NODE-RUN-002, WEB-TEST-001, WEB-TEST-002, WEB-A11Y-001, WEB-A11Y-002, WEB-A11Y-003, WEB-A11Y-005, WEB-SEC-002, WEB-DATA-001, WEB-DATA-002, WEB-STATE-001, WEB-STATE-002, CI-034]
         tasks:
           - id: SKW-010-T1
-            status: open
+            status: done
             title: Add Prettier and reformat the tree in one commit (NODE-RUN-002)
             instructions:
               files: [web/package.json, web/.prettierrc.json, .git-blame-ignore-revs, .github/workflows/ci.yml]
             verification: [sh scripts/check-ci-local.sh]
           - id: SKW-010-T2
-            status: open
+            status: done
             title: Fix the scanner findings and the npm advisories
             instructions:
               files: [.github/dependabot.yml, web/nginx.conf, web/src/tables.ts, web/e2e/people.ts, web/src/ui/race/CustomRacePage.tsx]
             verification: [sh scripts/check-ci-local.sh]
           - id: SKW-010-T3
-            status: open
+            status: done
             title: Tighten the headers, set the body limit, and test every path (WEB-SEC-002, K8)
             instructions:
               files: [web/security-headers.conf, web/nginx.conf, web/e2e/]
             verification: [sh scripts/e2e.sh]
           - id: SKW-010-T4
-            status: open
+            status: done
             title: Ask before the map loads and record the tile deviation (WEB-DATA-001)
             instructions:
               files: [web/src/ui/race/Spot.tsx, docs/guardrail-deviations.yml]
             verification: [npm test]
           - id: SKW-010-T5
-            status: open
+            status: done
             title: Keep the filters in the URL, send a 401 to sign-in, and inventory the storage (WEB-STATE-001, WEB-STATE-002, WEB-DATA-002)
             instructions:
               files: [web/src/ui/, web/src/api/, docs/ai-agent-handoff.md]
             verification: [npm test]
           - id: SKW-010-T6
-            status: open
+            status: done
             title: Check the accessibility, the narrow screen, the keyboard, and the console in the browser tests (WEB-TEST-001, WEB-TEST-002, WEB-A11Y-001, WEB-A11Y-002, WEB-A11Y-003, WEB-A11Y-005)
             instructions:
               files: [web/e2e/, web/src/ui/layout/]
             verification: [sh scripts/e2e.sh]
           - id: SKW-010-T7
-            status: open
+            status: done
             title: Test main.tsx and add property tests (NODE-TEST-002, NODE-TEST-006)
             instructions:
               files: [web/src/main.tsx, web/src/vault/, web/src/tables.ts]
