@@ -489,7 +489,7 @@ export interface paths {
         };
         /**
          * List Races
-         * @description List the races from today on, or of a period.
+         * @description List the races from today on, or of a period, a page at a time.
          */
         get: operations["list_races_api_v1_teams__team_id__races_get"];
         put?: never;
@@ -1145,7 +1145,7 @@ export interface paths {
         };
         /**
          * Ranking
-         * @description Score the races from today on, or of a period.
+         * @description Score the races from today on, or of a period, a page at a time.
          */
         get: operations["ranking_api_v1_teams__team_id__ranking_get"];
         put?: never;
@@ -1167,7 +1167,7 @@ export interface paths {
         put?: never;
         /**
          * Preview
-         * @description Score the coming races with settings that are not saved.
+         * @description Score the coming races with settings that are not saved, a page at a time.
          */
         post: operations["preview_api_v1_teams__team_id__ranking_preview_post"];
         delete?: never;
@@ -2292,7 +2292,10 @@ export interface components {
             enrollment_windows?: components["schemas"]["Window"][];
             logistics?: components["schemas"]["Logistics"];
         };
-        /** @enum {string} */
+        /**
+         * @description Closed for v1: the list is final until the next major version, and a client may rely on it.
+         * @enum {string}
+         */
         FieldName: "birth_date" | "emergency_contact" | "full_name" | "gender" | "id_document" | "license_expiry" | "license_number" | "meal_preference" | "medical_expiry" | "nationality" | "phone" | "shirt_size" | "tax_number";
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -3028,6 +3031,8 @@ export interface components {
             scoring: components["schemas"]["Scoring"];
             /** Items */
             items: components["schemas"]["Ranked"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
         };
         /**
          * RatingBody
@@ -3233,10 +3238,14 @@ export interface components {
         Scoring: {
             /**
              * Preset
+             * @description Closed for v1: the list is final until the next major version, and a client may rely on it.
              * @enum {string}
              */
             preset: "trail" | "road" | "mixed" | "youth" | "own";
-            /** Criteria */
+            /**
+             * Criteria
+             * @description Each criterion has a `kind`. Closed for v1: the kinds are final until the next major version.
+             */
             criteria: components["schemas"]["Criterion"][];
             /**
              * Normalize
@@ -3811,6 +3820,7 @@ export interface components {
         Wrap: {
             /**
              * Method
+             * @description Closed for v1: the list is final until the next major version, and a client may rely on it.
              * @enum {string}
              */
             method: "passphrase" | "passkey";
@@ -3915,7 +3925,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": null;
                 };
             };
             /** @description Validation Error */
@@ -4063,7 +4073,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": null;
                 };
             };
             /** @description Validation Error */
@@ -4664,6 +4674,10 @@ export interface operations {
             query?: {
                 first?: string | null;
                 last?: string | null;
+                /** @description Items on the page. */
+                limit?: number;
+                /** @description Where the page starts, from the header X-Next-Cursor. */
+                cursor?: string | null;
             };
             header?: never;
             path: {
@@ -4676,6 +4690,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Cursor of the next page. It is missing on the last page. */
+                    "X-Next-Cursor"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5111,7 +5127,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "text/calendar": string;
+                };
             };
             /** @description Validation Error */
             422: {
@@ -6027,6 +6045,10 @@ export interface operations {
             query?: {
                 first?: string | null;
                 last?: string | null;
+                /** @description Items on the page. */
+                limit?: number;
+                /** @description Where the page starts, from the header X-Next-Cursor. */
+                cursor?: string | null;
             };
             header?: never;
             path: {
@@ -6058,7 +6080,12 @@ export interface operations {
     };
     preview_api_v1_teams__team_id__ranking_preview_post: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Items on the page. */
+                limit?: number;
+                /** @description Where the page starts, from the header X-Next-Cursor. */
+                cursor?: string | null;
+            };
             header?: never;
             path: {
                 team_id: string;
