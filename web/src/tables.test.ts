@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { readTable, tableFile } from "./files.ts";
+import { LIMITS, readTable, tableFile, unpackedSize } from "./files.ts";
 import { fold, likeness } from "./names.ts";
 import { draftProblems, pastBody, readDrafts, EMPTY_DRAFT } from "./pastRaces.ts";
 import { layOut } from "./pdf.ts";
@@ -204,4 +204,45 @@ test("past races are read with or without a header, and checked", () => {
   ]);
   assert.deepEqual(draftProblems(first!), {});
   assert.deepEqual(readDrafts([]), []);
+});
+
+test("a line that two athletes match is a doubt for both", () => {
+  const lines = readLines([
+    ["Pos", "Dorsal", "Nome", "Tempo"],
+    ["1", "10", "Ana Silva", "40:10"],
+  ]);
+  const found = matchLines(lines, [wanted("Ana", ["Ana Silva"]), wanted("Ana S", ["Ana Silva"])]);
+  assert.deepEqual(
+    found.map((item) => item.certain),
+    [false, false],
+  );
+  assert.equal(matchLines(lines, [wanted("Ana", ["Ana Silva"])])[0]!.certain, true);
+});
+
+/** A ZIP file that has only a central directory, which declares `size` bytes after unpacking. */
+function zipDeclaring(size: number): ArrayBuffer {
+  const name = new TextEncoder().encode("a.xml");
+  const entry = new DataView(new ArrayBuffer(46 + name.length));
+  entry.setUint32(0, 0x02014b50, true);
+  entry.setUint32(24, size, true);
+  entry.setUint16(28, name.length, true);
+  new Uint8Array(entry.buffer).set(name, 46);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(10, 1, true);
+  end.setUint32(16, 0, true);
+  return new Blob([entry, end]).arrayBuffer() as unknown as ArrayBuffer;
+}
+
+test("a file that is too big, too long, or unpacks to too much is refused", async () => {
+  const big = new File([new Uint8Array(LIMITS.bytes + 1)], "a.csv");
+  await assert.rejects(readTable(big), /demasiado grande/);
+  const rows = Array.from({ length: LIMITS.rows + 1 }, (_, index) => `${index};x`).join("\n");
+  await assert.rejects(readTable(file(rows, "a.csv")), /demasiadas linhas/);
+  const small = (await zipDeclaring(10)) as unknown as ArrayBuffer;
+  assert.equal(unpackedSize(small), 10);
+  const bomb = (await zipDeclaring(LIMITS.unpacked + 1)) as unknown as ArrayBuffer;
+  assert.equal(unpackedSize(bomb), LIMITS.unpacked + 1);
+  await assert.rejects(readTable(new File([bomb], "a.xlsx")), /Não foi possível ler/);
+  assert.equal(unpackedSize(new ArrayBuffer(30)), Number.POSITIVE_INFINITY);
 });

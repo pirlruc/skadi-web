@@ -3,6 +3,8 @@
 import { readCsv, writeCsv, type Table } from "./tables.ts";
 
 const DAY = 86_400_000;
+/** What a person can bring: a file of a few megabytes, a few thousand lines, and a bounded unpacked size. */
+export const LIMITS = { bytes: 8_000_000, rows: 20_000, unpacked: 60_000_000 } as const;
 // Spreadsheets count time from this day.
 const EPOCH = Date.UTC(1899, 11, 30);
 
@@ -19,9 +21,43 @@ function cellText(value: unknown): string {
   return `${Math.floor(seconds / 3600)}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
 }
 
+/**
+ * Add up the unpacked sizes that the central directory of a ZIP file declares, so that a file that
+ * unpacks to gigabytes is refused before anything unpacks it. A directory that cannot be read counts as too big.
+ */
+export function unpackedSize(zip: ArrayBuffer): number {
+  const view = new DataView(zip);
+  const end = Math.max(0, zip.byteLength - 22 - 65_535);
+  let at = zip.byteLength - 22;
+  while (at >= end && view.getUint32(at, true) !== 0x06054b50) {
+    at -= 1;
+  }
+  if (at < end) {
+    return Number.POSITIVE_INFINITY;
+  }
+  let total = 0;
+  let entry = view.getUint32(at + 16, true);
+  for (let count = view.getUint16(at + 10, true); count > 0; count -= 1) {
+    if (entry + 46 > zip.byteLength || view.getUint32(entry, true) !== 0x02014b50) {
+      return Number.POSITIVE_INFINITY;
+    }
+    total += view.getUint32(entry + 24, true);
+    entry +=
+      46 +
+      view.getUint16(entry + 28, true) +
+      view.getUint16(entry + 30, true) +
+      view.getUint16(entry + 32, true);
+  }
+  return total;
+}
+
 async function readXlsx(file: Blob): Promise<Table> {
   const { readSheet } = await import("read-excel-file/universal-single-thread");
-  const rows = await readSheet(await file.arrayBuffer());
+  const bytes = await file.arrayBuffer();
+  if (unpackedSize(bytes) > LIMITS.unpacked) {
+    throw new Error("unpacks to too much");
+  }
+  const rows = await readSheet(bytes);
   return rows.map((row) => row.map(cellText));
 }
 
@@ -55,6 +91,9 @@ const READERS: Readonly<Record<string, (file: Blob) => Promise<Table>>> = {
 
 /** Read a table from a CSV, XLSX, JSON, or PDF file. */
 export async function readTable(file: File): Promise<Table> {
+  if (file.size > LIMITS.bytes) {
+    throw new Error("Este ficheiro é demasiado grande. O limite são 8 MB.");
+  }
   const kind = file.name.split(".").at(-1)?.toLowerCase() ?? "";
   const read = READERS[kind] ?? (async (blob: Blob) => readCsv(await readText(blob)));
   const table = await read(file).catch(() => {
@@ -64,6 +103,9 @@ export async function readTable(file: File): Promise<Table> {
   });
   if (table.length === 0) {
     throw new Error("Este ficheiro não tem linhas com dados.");
+  }
+  if (table.length > LIMITS.rows) {
+    throw new Error("Este ficheiro tem demasiadas linhas. O limite são 20 000.");
   }
   return table;
 }

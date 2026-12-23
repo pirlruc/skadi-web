@@ -170,7 +170,7 @@ function score(wanted: Wanted, line: Line): number {
 
 /** Return the best line for each athlete who has one. */
 export function matchLines(lines: readonly Line[], wanted: readonly Wanted[]): Match[] {
-  return wanted.flatMap((athlete) => {
+  const found = wanted.flatMap((athlete) => {
     const scores = lines.map((line) => score(athlete, line));
     const best = Math.max(0, ...scores);
     const line = lines[scores.indexOf(best)];
@@ -178,6 +178,11 @@ export function matchLines(lines: readonly Line[], wanted: readonly Wanted[]): M
     const alone = scores.filter((item) => item === best).length === 1;
     return line && best >= POSSIBLE ? [{ wanted: athlete, line, certain: best >= 1 && alone }] : [];
   });
+  // One line for two athletes is a doubt for both of them.
+  return found.map((match) => ({
+    ...match,
+    certain: match.certain && found.filter((other) => other.line === match.line).length === 1,
+  }));
 }
 
 /** Count who finished. Only this number leaves the browser, not the names. */
