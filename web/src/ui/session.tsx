@@ -27,9 +27,8 @@ export function SignedIn() {
           </MeContext>
         ) : (
           <Navigate
-            to="/entrar"
+            to={`/entrar?from=${encodeURIComponent(`${here.pathname}${here.search}${here.hash}`)}`}
             replace
-            state={{ from: `${here.pathname}${here.search}${here.hash}` }}
           />
         )
       }

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { ask } from "../../api/client.ts";
 import { useAction, useServices } from "../context.tsx";
@@ -8,16 +8,15 @@ import { Page } from "../parts/Page.tsx";
 import { buttonClass } from "../parts/styles.ts";
 
 /** Return the page to open after signing in. Only addresses of this app count. */
-function destination(state: unknown): string {
-  const from = (state as { from?: unknown } | null)?.from;
-  return typeof from === "string" && /^\/(?!\/)/.test(from) ? from : "/";
+function destination(from: string | null): string {
+  return from !== null && /^\/(?![/\\])/.test(from) ? from : "/";
 }
 
 /** Sign in with e-mail and password. */
 export function SignIn() {
   const { api } = useServices();
   const navigate = useNavigate();
-  const { state } = useLocation();
+  const [search] = useSearchParams();
   const cache = useQueryClient();
   const login = useAction(
     (form: FormData) =>
@@ -29,7 +28,7 @@ export function SignIn() {
     () => {
       // Nothing that another account read may stay.
       cache.clear();
-      void navigate(destination(state), { replace: true });
+      void navigate(destination(search.get("from")), { replace: true });
     },
   );
   return (

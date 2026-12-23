@@ -16,7 +16,15 @@ export function useYear(): number {
 export function YearSwitch() {
   const year = useYear();
   const [, setSearch] = useSearchParams();
-  const go = (next: number) => setSearch({ ano: String(next) }, { replace: true });
+  const go = (next: number) =>
+    setSearch(
+      (before) => {
+        const params = new URLSearchParams(before);
+        params.set("ano", String(next));
+        return params;
+      },
+      { replace: true },
+    );
   return (
     <div role="group" aria-label="Ano" className="flex items-center">
       <button

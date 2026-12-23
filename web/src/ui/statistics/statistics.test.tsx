@@ -62,6 +62,7 @@ test("the dashboard shows totals, leaders, bests, a duel, and the years", async 
   assert.deepEqual(order(), ["Rui", "Ana"]);
   for (const measure of ["Desnível", "Chegadas", "Pódios"]) {
     await press(measure, leaders);
+    assert.match(app.place(), /medida=/);
     assert.deepEqual(order(), ["Ana", "Rui"]);
   }
   assert.ok(within(section("Melhores marcas em estrada")).getByText("0:45:00"));

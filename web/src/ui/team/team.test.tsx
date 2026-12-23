@@ -337,6 +337,7 @@ test("the season lists races by month and by view", async () => {
   assert.ok(screen.getByText("Cancelada"));
   assert.ok(screen.getByText(/Uma equipa pediu/));
   await press("As minhas");
+  assert.match(app.place(), /vista=mine/);
   assert.deepEqual(titles(), ["Trail da Serra Fictícia", "Prova Passada"]);
   // The coming races are those of this year and of the next.
   assert.deepEqual(asked, [String(year), String(year + 1)]);

@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import type { Schemas } from "../../api/client.ts";
@@ -19,6 +18,7 @@ import { Select } from "../parts/Form.tsx";
 import { Page, Section } from "../parts/Page.tsx";
 import { Empty, Loaded } from "../parts/States.tsx";
 import { choiceClass, PANEL } from "../parts/styles.ts";
+import { useParam } from "../parts/useParam.ts";
 import { useTeam } from "../session.tsx";
 import { HeadToHead } from "./HeadToHead.tsx";
 
@@ -104,7 +104,8 @@ const MEASURES = [
 ] as const;
 
 function Leaders({ athletes }: { athletes: readonly Athlete[] }) {
-  const [chosen, setChosen] = useState<(typeof MEASURES)[number]>(MEASURES[0]);
+  const [key, setKey] = useParam("medida");
+  const chosen = MEASURES.find((item) => item.key === key) ?? MEASURES[0];
   const rows = athletes.map((row) => ({
     key: row.user_id,
     name: row.alias,
@@ -119,7 +120,7 @@ function Leaders({ athletes }: { athletes: readonly Athlete[] }) {
             key={item.key}
             type="button"
             aria-pressed={item === chosen}
-            onClick={() => setChosen(item)}
+            onClick={() => setKey(item === MEASURES[0] ? "" : item.key)}
             className={choiceClass(item === chosen)}
           >
             {item.label}

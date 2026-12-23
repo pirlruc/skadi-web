@@ -103,7 +103,7 @@ function Register({
         <Alias />
         <NewPassword />
       </Form>
-      <Link to="/entrar" state={{ from: here }} className={buttonClass("link")}>
+      <Link to={`/entrar?from=${encodeURIComponent(here)}`} className={buttonClass("link")}>
         Já tenho conta
       </Link>
     </>

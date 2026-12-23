@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { ListFilter, Plus } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import type { Schemas } from "../../api/client.ts";
-import { discover, monthsOf, NO_FILTERS, type Filters } from "../../discover.ts";
+import { discover, monthsOf, readFilters, writeFilters, type Filters } from "../../discover.ts";
 import { formatMonth, formatNumber } from "../../format.ts";
 import { count, DISTRICTS, options, RACE_TYPES, stageName } from "../../labels.ts";
 import { rank, weightsOf, type RankedRace, type Scoring } from "../../ranking.ts";
@@ -76,16 +76,16 @@ function Catalog({
 }) {
   const team = useTeam();
   const { scoring, items } = ranking;
-  const [filters, setFilters] = useState<Filters>({
-    ...NO_FILTERS,
-    sort: team.admin ? "score" : "date",
-  });
+  const sort = team.admin ? "score" : "date";
+  const [search, setSearch] = useSearchParams();
+  const filters = useMemo(() => readFilters(search, sort), [search, sort]);
   const [weights, setWeights] = useState(() => weightsOf(scoring));
   // The sliders stay quick while the list follows.
   const settled = useDeferredValue(weights);
   const ranked = useMemo(() => rank(scoring, settled, items), [scoring, settled, items]);
   const found = useMemo(() => discover(cards, ranked, filters), [cards, ranked, filters]);
-  const change = (next: Partial<Filters>) => setFilters({ ...filters, ...next });
+  const change = (next: Partial<Filters>) =>
+    setSearch((before) => writeFilters(before, { ...filters, ...next }, sort), { replace: true });
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[20rem_1fr]">
       <div className="space-y-4">

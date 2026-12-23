@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { CalendarClock } from "lucide-react";
-import { useState } from "react";
 import { Link } from "react-router";
 
 import type { Schemas } from "../../api/client.ts";
@@ -12,6 +11,7 @@ import { ExpiryAlert, QuestionAlert } from "../Home.tsx";
 import { Badge, Page } from "../parts/Page.tsx";
 import { Empty, Loaded } from "../parts/States.tsx";
 import { buttonClass, choiceClass } from "../parts/styles.ts";
+import { useParam } from "../parts/useParam.ts";
 import { useYear, YearSwitch } from "../parts/Year.tsx";
 import { RaceCard } from "../race/RaceCard.tsx";
 import { useTeam } from "../session.tsx";
@@ -34,7 +34,9 @@ function inView(card: Card, view: View, now: string): boolean {
 
 /** The coming races, also those of next year, or the races of one past year. */
 export function SeasonPage() {
-  const [view, setView] = useState<View>("next");
+  const [param, setParam] = useParam("vista");
+  const view = VIEWS.find(([key]) => key === param)?.[0] ?? "next";
+  const setView = (next: View) => setParam(next === "next" ? "" : next);
   return (
     <Page title="Época" actions={view === "past" ? <YearSwitch /> : null}>
       <ExpiryAlert />

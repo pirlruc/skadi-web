@@ -40,6 +40,18 @@ test("other weights change the order at once, and can be saved", async () => {
   );
 });
 
+test("filters and the order are in the address, and an address restores them", async () => {
+  const app = await open(`${teamPath}/descobrir`, routes());
+  fill({ Procurar: "rio", "Ordenar por": "near" });
+  await settle();
+  assert.match(app.place(), /q=rio/);
+  assert.match(app.place(), /ordem=near/);
+  await open(`${teamPath}/descobrir?q=rio&mes=lixo&perto=-5`, routes());
+  assert.equal(control("Procurar").value, "rio");
+
+  assert.deepEqual(titles(), ["Corrida do Rio Inventado"]);
+});
+
 test("filters narrow the list", async () => {
   await open(`${teamPath}/descobrir`, routes());
   const month = inDays(75).slice(0, 7);

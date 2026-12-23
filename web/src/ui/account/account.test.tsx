@@ -23,7 +23,7 @@ test("somebody who is signed out signs in and gets back to the page", async () =
       return { tokens: null };
     },
   });
-  assert.equal(app.place(), "/entrar");
+  assert.equal(app.place(), `/entrar?from=${encodeURIComponent("/conta?a=1")}`);
   fill({ "E-mail": "ana@example.org", "Palavra-passe": "errada" });
   await press("Entrar");
   await see("O e-mail ou a palavra-passe não estão certos.");
@@ -149,13 +149,13 @@ test("leaving and deleting the account", async () => {
   };
   const app = await open("/conta", routes);
   await press("Sair");
-  await until(() => assert.equal(app.place(), "/entrar"));
+  await until(() => assert.ok(app.place().startsWith("/entrar")));
   account = me();
   const again = await open("/conta", routes);
   await press("Apagar a conta");
   fill({ "Palavra-passe": "três palavras soltas" }, section("Apagar a conta"));
   await press("Apagar para sempre");
-  await until(() => assert.equal(again.place(), "/entrar"));
+  await until(() => assert.ok(again.place().startsWith("/entrar")));
 });
 
 test("the first page without a team creates one", async () => {
@@ -190,4 +190,27 @@ test("unknown pages and a server without an answer", async () => {
   await see(/Sem ligação ao servidor/);
   await press("Tentar outra vez");
   await see(/Sem ligação ao servidor/);
+});
+
+test("an answer 401 on any page sends the person to sign in, and back afterwards", async () => {
+  let account: unknown = me();
+  const app = await open("/avisos", {
+    "GET /auth/me": () => account,
+    "GET /me/notices": () => {
+      account = signedOut;
+      return new Reply(401, "unauthorized", "A sessão acabou.");
+    },
+  });
+  await until(() => assert.equal(app.place(), `/entrar?from=${encodeURIComponent("/avisos")}`));
+  for (const evil of ["//evil.example", "/\\evil.example", "https://evil.example"]) {
+    let signedIn = false;
+    const other = await open(`/entrar?from=${encodeURIComponent(evil)}`, {
+      "GET /auth/me": () => (signedIn ? me() : signedOut),
+      "POST /auth/login": () => ((signedIn = true), { tokens: null }),
+    });
+    fill({ "E-mail": "ana@example.org", "Palavra-passe": "três palavras soltas" });
+    await press("Entrar");
+    await until(() => assert.ok(!other.place().startsWith("/entrar")));
+    assert.ok(!other.place().includes("evil"), other.place());
+  }
 });
