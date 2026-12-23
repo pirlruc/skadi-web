@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Key trust: the app shows a fingerprint of each user key, derives the public key of a team key from
+  the key that it opens and refuses a key that does not match, and checks the address of every
+  shared envelope. Members are listed in the vault with the fingerprint that the reader compared.
+  A key that changes is flagged before the app gives anybody access.
+- A backup from the server replaces the stored vault only when it has the revision that the server
+  reports and is newer. Otherwise the app says that the server went back in time.
+- A save that meets a newer vault is rebased on the backup instead of failing.
+- Sign-out and account deletion lock the vault and clear every cached answer, even if the call fails.
+- The page policy has no inline styles, one tile host for images, and the opener and resource
+  policies `same-origin`. nginx hides its version and limits a request body to 4 MiB.
+- The map loads only after the reader presses "Mostrar mapa" (deviation WEB-DATA-001).
+- Spreadsheet and PDF imports have limits on size, rows, unpacked size, and pages.
+- A CSV or XLSX export no longer starts a cell with a formula after a leading space or newline.
+- Exports of shared data ask for confirmation and name the lines and fields.
+- Dependabot waits 7 days before it proposes a release. `secrets-sast` runs in `ops.yml`.
+
+### Added
+
+- Prettier (`npm run format:check` runs in CI), property tests with fast-check for the vault
+  queue, the choice of vault copy, and the CSV round trip, and a test of the app entry.
+- Browser tests: a 320 px width, WCAG 2.2 AA with every impact, a keyboard flow, a headers test
+  for each kind of path, and a fixture that fails on a console error, a page error, or a lost request.
+- Live regions announce messages and page changes, and focus moves to the content on a new page.
+- The season view, the statistics measure, and the discover filters are kept in the address.
+  A sign-in that expired returns to the page that the reader was on.
+- Labels for the audit action `merged` and the notice kind `race_merged`. An unknown value is shown
+  as text and does not break the page.
+- Epics SKW-009 and SKW-010 in the backlog.
+
+### Fixed
+
+- The service worker keeps the previous version cache until the new one is ready.
+- A line that two athletes claim in a result list is flagged as not certain.
+- The reminder for a locked vault that expires is removed: it could not be kept without the data.
+
 ### Changed
 
 - The app needs skadi-api 1.0.0 or later. The contract files are the ones of that release.

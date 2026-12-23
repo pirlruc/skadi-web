@@ -43,7 +43,13 @@ A web app comes from its server each time it opens. Whoever controls that server
 code, or a false team key. Athletes can compare the code of the team key with an admin, and the app
 warns when the key changes.
 
-Map tiles come from OpenStreetMap, which sees the address of the reader and the area of the map.
+The app lists each member of the vault with a fingerprint of the key, and the reader can mark the
+fingerprint as compared. Until it is compared, the key is only trusted on first sight. A server
+that is controlled by an attacker can still withhold or delay data, and can send changed code on the
+next visit. A device that is already compromised is outside what the encryption protects.
+
+Map tiles come from OpenStreetMap, which sees the address of the reader and the area of the map. The
+map loads only after the reader presses "Mostrar mapa".
 
 ## License
 
