@@ -1,9 +1,9 @@
 /** Every page: accessibility, width, and errors of the browser, on three screens and in both themes. */
 
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 import writeExcel from "write-excel-file/universal";
 
+import { expect, expectAccessible, test } from "./fixtures.ts";
 import {
   choose,
   createTeam,
@@ -16,7 +16,7 @@ import {
   unlock,
 } from "./people.ts";
 
-const WIDTHS = [360, 768, 1440];
+const WIDTHS = [320, 360, 768, 1440];
 const SHOTS = process.env.SHOTS;
 
 /** A small PDF with two columns: a year and a race. */
@@ -52,15 +52,7 @@ async function review(page: Page, name: string): Promise<void> {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect.soft(wide, `${where}: wider than the screen`).toBeLessThanOrEqual(0);
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      expect
-        .soft(
-          violations.map(
-            ({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(" ")).join(", ")}`,
-          ),
-          where,
-        )
-        .toEqual([]);
+      await expectAccessible(page, where);
       if (SHOTS) {
         await page.screenshot({
           path: `${SHOTS}/${name}-${width}-${colorScheme}.png`,
@@ -74,15 +66,6 @@ async function review(page: Page, name: string): Promise<void> {
 test("every page fits, is accessible, and breaks no rule of the browser", async ({ browser }) => {
   test.setTimeout(600_000);
   const page = await person(browser);
-  const broken: string[] = [];
-  page.on("pageerror", (error) => broken.push(error.message));
-  page.on("console", (message) => {
-    const { url } = message.location();
-    const tile = URL.canParse(url) && new URL(url).hostname === "tile.openstreetmap.org";
-    if (message.type() === "error" && !tile && !/status of 40[14]/.test(message.text())) {
-      broken.push(message.text());
-    }
-  });
   const visit = async (path: string, name: string, ready: string | RegExp) => {
     await page.goto(path);
     await expect(page.getByText(ready).first()).toBeVisible();
@@ -138,6 +121,8 @@ test("every page fits, is accessible, and breaks no rule of the browser", async 
   });
 
   const race = await choose(page, home, "Trail da Serra Alta");
+  await expect(page.locator(".leaflet-container")).toHaveCount(0);
+  await press(page, "Mostrar mapa");
   await expect(page.locator(".leaflet-container")).toBeVisible();
   await review(page, "prova-escolhida");
   await press(section(page, "Inscrição"), "Quero ir");
@@ -172,5 +157,4 @@ test("every page fits, is accessible, and breaks no rule of the browser", async 
   await visit("/conta", "conta", "Conta");
   await visit("/nao-existe", "nao-existe", "Página não encontrada");
   expect(race).toContain("/provas/");
-  expect(broken).toEqual([]);
 });

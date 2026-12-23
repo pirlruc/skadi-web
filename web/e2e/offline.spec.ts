@@ -1,6 +1,6 @@
 /** The app without a connection. */
 
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 
 test("the app starts without a connection, and keeps no private answer", async ({
   page,

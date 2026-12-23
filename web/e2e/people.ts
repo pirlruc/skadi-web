@@ -8,6 +8,8 @@ import {
   type Page,
 } from "@playwright/test";
 
+import { watched } from "./fixtures.ts";
+
 const MAIL = process.env.MAIL_URL ?? "http://127.0.0.1:8025";
 export const PASSWORD = "tres palavras soltas";
 export const PASSPHRASE = "uma frase so do cofre";
@@ -61,7 +63,7 @@ export async function person(browser: Browser): Promise<Page> {
   const context = await browser.newContext();
   const page = await context.newPage();
   page.on("dialog", (dialog) => void dialog.accept());
-  return page;
+  return watched(page);
 }
 
 export async function signIn(page: Page, email: string): Promise<void> {
