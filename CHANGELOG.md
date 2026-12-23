@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Closed minimatch advisories GHSA-c859-jr93-m5j4 and GHSA-g3hv-75wg-m249 by overriding minimatch to
+  11.0.22 inside the mutation-testing tool (Stryker pins an affected 10.x). Only that copy moves; the
+  other minimatch copies are unchanged.
+
 ## [1.1.0] - 2026-12-23
 
 ### Security
