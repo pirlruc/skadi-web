@@ -4,16 +4,7 @@ set -eu
 
 ROOT="$(git rev-parse --show-toplevel)"
 cd "${ROOT}"
-PIN=1a22d46de18ac1d0d427c708d455329da387fada
-dest="${ROOT}/.cache/commondevops"
-
-if ! git -C "${dest}" rev-parse --verify HEAD >/dev/null 2>&1 || [ "$(git -C "${dest}" rev-parse HEAD)" != "${PIN}" ]; then
-	rm -rf "${dest}"
-	mkdir -p "${ROOT}/.cache"
-	git clone --filter=blob:none --no-checkout https://github.com/pirlruc/commondevops.git "${dest}"
-	git -C "${dest}" fetch --depth 1 origin "${PIN}"
-	git -C "${dest}" checkout --detach FETCH_HEAD
-fi
+dest="$(sh scripts/commondevops-pin.sh)"
 
 held="${ROOT}/.cache"
 stage="$(mktemp -d)"

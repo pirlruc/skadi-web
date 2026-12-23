@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The app needs skadi-api 1.0.0 or later. The contract files are the ones of that release.
+- The hosted checks move to nodedevops 1.10.0, commondevops v6.31.0, and containerdevops 6.26.0. The
+  coverage floors and the complexity limit come from the pinned guardrails profile.
+- The browser tests run on every pull request: Playwright, accessibility of the sign-in pages, and the
+  installable-app checks. A second job searches the database, the logs, and the mail for the marked
+  values of the tests.
+- The pinned contract and the generated client are checked by `common-client-contract`. The local
+  copies, `scripts/check-leaks.py` and `web/scripts/contract.mjs`, are removed.
+- A tag now publishes the signed image, creates the release, and writes the image digests in the notes in
+  one run, so nobody has to publish the release again by hand.
+- The license check of the release and of the dependency review also denies the licenses that
+  GPL-3.0-only cannot use.
+- `SECURITY.md` links the private advisory form and names the disclosure time.
+
+### Added
+
+- A scheduled mutation run, `mutation-node.yml`, with StrykerJS in the lockfile.
+- Checks of the security headers of the page, the assets, and the service worker in the image smoke test.
+
 ## [1.0.1] - 2026-12-20
 
 ### Changed

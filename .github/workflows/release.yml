@@ -1,5 +1,7 @@
-# Tag push creates the GitHub release. sign stays false: keyless signing is
-# common-release-sign, and the image publish path signs the containers.
+# A tag push does the whole release in one run: checks, the signed image, the GitHub release, and the
+# image digests in its notes. A release that GITHUB_TOKEN creates raises no release event (CMN-REL-001),
+# so nothing here waits for one. uses: and scripts_ref are the commits of commondevops v6.32.0 and
+# containerdevops 6.26.0 (CI-034). sign stays false on common-release: the image publish signs the container.
 
 name: release
 
@@ -14,25 +16,108 @@ concurrency:
 permissions: {}
 
 jobs:
+  version-preflight:
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-version-preflight.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
+    with:
+      sources: |
+        web/package.json#version
+        CHANGELOG.md|^## \[(\d+\.\d+\.\d+)\]
+
   supply-chain:
+    needs: version-preflight
     permissions:
       actions: read
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
       blocking: true
-      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
+      scripts_ref: d234216b59db46b921ff431439f2693beb42cb78
       license_engine: spdx-deny
-      license_deny_list: '["AGPL-3.0-only","AGPL-3.0-or-later","SSPL-1.0","BUSL-1.1","CC-BY-NC-4.0","CC-BY-NC-SA-4.0","CC-BY-NC-ND-4.0","Commons-Clause"]'
+      # SC-LIC-005: the org deny list, and the licenses that GPL-3.0-only cannot use.
+      license_deny_list: '["AGPL-3.0-only","AGPL-3.0-or-later","SSPL-1.0","BUSL-1.1","CC-BY-NC-4.0","CC-BY-NC-SA-4.0","CC-BY-NC-ND-4.0","Commons-Clause","GPL-2.0-only","CDDL-1.0","CDDL-1.1","EPL-1.0","MPL-1.1","BSD-4-Clause","CPL-1.0"]'
+
+  web-build:
+    needs: version-preflight
+    permissions:
+      contents: read
+      packages: write
+    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+    with:
+      context: web
+      dockerfile: web/Dockerfile
+      image_name: skadi-web:ci
+      artifact_name: web-image
+      structure_test_config: ""
+      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
+      blocking: true
+
+  web-scan:
+    needs: web-build
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+      security-events: write
+    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+    with:
+      image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.web-build.outputs.handoff_package, needs.web-build.outputs.digest) }}
+      results_artifact: web-scan
+      sarif_category: trivy-web
+      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
+      blocking: true
+
+  web-publish:
+    needs: [web-scan, supply-chain]
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
+      packages: write
+    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
+    with:
+      context: web
+      dockerfile: web/Dockerfile
+      image_name: skadi-web
+      sign: true
+      tag_latest: true
+      verify_command: /usr/sbin/nginx -v
+      structure_test_config: ""
+      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
+      blocking: true
 
   release:
-    needs: supply-chain
+    needs: [supply-chain, web-publish]
     permissions:
       contents: write
-    uses: pirlruc/commondevops/.github/workflows/common-release.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-release.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
     with:
       tag: ${{ github.ref_name }}
       attach_sbom: true
       sign: false
+
+  image-ref:
+    needs: version-preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      image: ${{ steps.ref.outputs.image }}
+    steps:
+      - id: ref
+        env:
+          OWNER: ${{ github.repository_owner }}
+          TAG: ${{ github.ref_name }}
+        run: echo "image=ghcr.io/${OWNER}/skadi-web:${TAG#v}" >>"${GITHUB_OUTPUT}"
+
+  release-digests:
+    needs: [web-publish, release, image-ref]
+    permissions:
+      contents: write
+      packages: read
+    uses: pirlruc/commondevops/.github/workflows/common-release-digests.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
+    with:
+      images: ${{ needs.image-ref.outputs.image }}

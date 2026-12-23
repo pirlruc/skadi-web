@@ -1,4 +1,5 @@
-# nodedevops node-quality. Pin is nodedevops 1.4.0 (CI-034).
+# nodedevops 1.10.0 and commondevops v6.32.0. uses: and devops_ref/scripts_ref are that tag's commit (CI-034).
+# Every job runs on a pull request. The browser tests need the skadi-api image of web/api.lock.
 
 name: ci
 
@@ -19,43 +20,79 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
-      actions: write
-      packages: read
-      pull-requests: write
-    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@7b21c748677de117970eaf8dfdc06b0c2c7fcc48 # 1.4.0
+    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9 # 1.10.0
     with:
-      devops_ref: 7b21c748677de117970eaf8dfdc06b0c2c7fcc48
+      devops_ref: d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
       working_directory: web
       node_version: "24"
-      lint_command: npm run lint
+      # knip runs through run_knip, so the lint command is ESLint alone.
+      lint_command: npx --no-install eslint .
       typecheck_command: npm run typecheck
+      strict_tsconfigs: tsconfig.json
+      run_knip: true
       test_command: npm run test:coverage
-      statement_coverage: 95
-      branch_coverage: 95
+      coverage_report: coverage/lcov.info
+    secrets:
+      # The floors and the complexity limit come from the node profile at the docs/guardrails pin.
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
 
-  contract:
+  client-contract:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
     permissions:
       contents: read
-    defaults:
-      run:
-        working-directory: web
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          submodules: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - run: npm ci
-      - name: Compare the contract with the pinned release of the API
-        run: npm run contract
-      - run: npm run generate:api
-      - name: Fail when schema.d.ts drifts from openapi.json
-        working-directory: .
-        run: git diff --exit-code -- web/src/api/schema.d.ts
+    uses: pirlruc/commondevops/.github/workflows/common-client-contract.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
+    with:
+      lock: web/api.lock
+      client_path: web/src/api
+      # Only schema.d.ts is generated. The two other files of the folder are written by hand.
+      clean: false
+      generator_image: node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
+      generator_command: cd web && npm ci --no-audit --no-fund && npm run generate:api
+    secrets:
+      contract_token: ${{ secrets.GUARDRAILS_READ_TOKEN || secrets.DEPENDABOT_GITHUB_TOKEN }}
+
+  browser:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      packages: read
+    uses: pirlruc/nodedevops/.github/workflows/node-e2e.yml@d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9 # 1.10.0
+    with:
+      devops_ref: d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
+      working_directory: web
+      node_version: "24"
+      # The version of @playwright/test in web/package-lock.json.
+      playwright_image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+      base_url: http://127.0.0.1:5183
+      compose_files: |
+        ../docker-compose.yml
+        ../docker-compose.e2e.yml
+      prepare_command: sh ../scripts/check-api-image.sh
+      test_command: WEB_URL="${BASE_URL}" npx --no-install playwright test --reporter=list,html
+      run_axe: true
+      axe_pages: /entrar /criar-conta /recuperar
+      run_pwa: true
+      pwa_api_paths: /api/
+      pwa_update_command: sh ../scripts/e2e-update.sh
+      artifact_name: playwright-report
+
+  secret-leak:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      packages: read # the stack pulls the private skadi-api image of web/api.lock
+    uses: pirlruc/commondevops/.github/workflows/common-secret-leak.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
+    with:
+      container_login: true
+      # The test that enters the marked values of web/e2e/people.ts. The stack stays up for the logs.
+      test_command: KEEP_STACK=1 sh scripts/e2e.sh --project=desktop race-day
+      markers: leak-data/markers.env
+      sources: leak-data/sources
+
+  required:
+    if: always()
+    needs: [node-quality, client-contract, browser, secret-leak]
+    permissions: {}
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
+    with:
+      results: ${{ toJSON(needs) }}

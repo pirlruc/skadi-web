@@ -1,0 +1,28 @@
+# nodedevops 1.10.0 (CI-034). The mutation score of the logic in web/src (NODE-TEST-005).
+# About 90 minutes, so it runs from a schedule and never from a pull request.
+
+name: mutation-node
+
+on:
+  schedule:
+    - cron: "17 3 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  mutation:
+    permissions:
+      contents: read
+    uses: pirlruc/nodedevops/.github/workflows/node-mutation.yml@d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9 # 1.10.0
+    with:
+      devops_ref: d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
+      working_directory: web
+      node_version: "24"
+      timeout_minutes: 150
+    secrets:
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}

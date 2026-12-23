@@ -1,6 +1,6 @@
-# containerdevops 6.17.1. uses: and scripts_ref are that tag's commit (CI-034).
-# Lint, build, scan, and Compose smoke run on pull requests; publish runs on
-# release or manual workflow_dispatch.
+# containerdevops 6.26.0. uses: and scripts_ref are that tag's commit (CI-034).
+# Lint, build, scan, and Compose smoke run on pull requests. The image is published by release.yml,
+# in the run of the tag push.
 
 name: images
 
@@ -8,14 +8,7 @@ on:
   pull_request:
   push:
     branches: [main]
-  release:
-    types: [published]
   workflow_dispatch:
-    inputs:
-      publish:
-        description: Push signed images to GHCR
-        type: boolean
-        default: false
 
 concurrency:
   group: images-${{ github.ref }}
@@ -24,80 +17,88 @@ concurrency:
 permissions: {}
 
 jobs:
+  image-guard:
+    permissions:
+      pull-requests: read
+    uses: pirlruc/commondevops/.github/workflows/common-image-guard.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
+    with:
+      image_paths: |
+        web/Dockerfile
+        web/nginx.conf
+        web/security-headers.conf
+        web/api-upstream.conf
+        docker-compose.yml
+
   web-lint:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@0932e93c135aff3a2fc90c358cd45a8cdbc13f4a # 6.17.1
+    uses: pirlruc/containerdevops/.github/workflows/container-lint.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
     with:
       working_directory: web
       dockerfile: Dockerfile
-      scripts_ref: 0932e93c135aff3a2fc90c358cd45a8cdbc13f4a
+      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
       blocking: true
       run_infra_lint: false
       run_secrets_scan: false
 
   web-build:
     needs: web-lint
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # A fork pull request skips web-lint, and then this job (CI-071).
+    if: ${{ !cancelled() && needs.web-lint.result == 'success' }}
     permissions:
       contents: read
       packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@0932e93c135aff3a2fc90c358cd45a8cdbc13f4a # 6.17.1
+    uses: pirlruc/containerdevops/.github/workflows/container-build.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
     with:
       context: web
       dockerfile: web/Dockerfile
       image_name: skadi-web:ci
       artifact_name: web-image
       structure_test_config: ""
-      scripts_ref: 0932e93c135aff3a2fc90c358cd45a8cdbc13f4a
+      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
       blocking: true
 
   web-scan:
     needs: web-build
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # A fork pull request skips web-build, and then this job (CI-071).
+    if: ${{ !cancelled() && needs.web-build.result == 'success' }}
     permissions:
       actions: read
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@0932e93c135aff3a2fc90c358cd45a8cdbc13f4a # 6.17.1
+    uses: pirlruc/containerdevops/.github/workflows/container-scan.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
     with:
       image: ${{ format('ghcr.io/{0}/{1}@{2}', github.repository_owner, needs.web-build.outputs.handoff_package, needs.web-build.outputs.digest) }}
       results_artifact: web-scan
       sarif_category: trivy-web
-      scripts_ref: 0932e93c135aff3a2fc90c358cd45a8cdbc13f4a
-      blocking: true
-
-  web-publish:
-    if: github.event_name == 'release' || github.event.inputs.publish == 'true'
-    needs: web-scan
-    permissions:
-      attestations: write
-      contents: read
-      id-token: write
-      packages: write
-    uses: pirlruc/containerdevops/.github/workflows/container-publish.yml@0932e93c135aff3a2fc90c358cd45a8cdbc13f4a # 6.17.1
-    with:
-      context: web
-      dockerfile: web/Dockerfile
-      image_name: skadi-web
-      sign: true
-      tag_latest: true
-      verify_command: /usr/sbin/nginx -v
-      structure_test_config: ""
-      scripts_ref: 0932e93c135aff3a2fc90c358cd45a8cdbc13f4a
+      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
       blocking: true
 
   compose-smoke:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
-    uses: pirlruc/containerdevops/.github/workflows/container-compose-smoke.yml@0932e93c135aff3a2fc90c358cd45a8cdbc13f4a # 6.17.1
+    uses: pirlruc/containerdevops/.github/workflows/container-compose-smoke.yml@3c61eb4aecb95e65638d79f125a109e4bfba20b9 # 6.26.0
     with:
       compose_files: docker-compose.yml
       project_name: skadi-smoke
-      scripts_ref: 0932e93c135aff3a2fc90c358cd45a8cdbc13f4a
+      scripts_ref: 3c61eb4aecb95e65638d79f125a109e4bfba20b9
       blocking: true
+      # The headers of the page, of a file of /assets/ (its own nginx block), of a script of that block, and of the service worker.
+      http_checks: |
+        http://127.0.0.1:5183/ | 200 | Content-Security-Policy: frame-ancestors 'none' | X-Content-Type-Options: nosniff | Referrer-Policy: strict-origin-when-cross-origin | Cache-Control: no-cache
+        http://127.0.0.1:5183/sw.js | 200 | Content-Security-Policy: frame-ancestors 'none' | X-Content-Type-Options: nosniff | Cache-Control: no-cache
+        http://127.0.0.1:5183/assets/missing.js | 404 | Content-Security-Policy: frame-ancestors 'none' | X-Content-Type-Options: nosniff | Referrer-Policy: strict-origin-when-cross-origin
+        http://127.0.0.1:5183/assets/missing.mjs | 404 | Content-Security-Policy: frame-ancestors 'none' | X-Content-Type-Options: nosniff | Referrer-Policy: strict-origin-when-cross-origin
+
+  required:
+    if: always()
+    needs: [image-guard, web-lint, web-build, web-scan, compose-smoke]
+    permissions: {}
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@d234216b59db46b921ff431439f2693beb42cb78 # v6.32.0
+    with:
+      results: ${{ toJSON(needs) }}

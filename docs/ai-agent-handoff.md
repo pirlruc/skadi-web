@@ -22,11 +22,17 @@ Living snapshot for the next agent. The backlog is [issues.yml](issues.yml). Gua
 success. `sh scripts/e2e.sh` runs only the browser tests, against the API release in `web/api.lock`.
 `SKADI_API_IMAGE=skadi-api:local` tests another API, and `SHOTS=1` writes a picture of every page.
 
-The browser tests run locally, not on GitHub, because they need about four minutes and the API image.
-Run them before every pull request. They end with a search of the database, the logs, and the mail
-for the marked values in `web/e2e/people.ts`.
+The browser tests run on every pull request: `ci.yml` calls `node-e2e` (Playwright, axe on the sign-in
+pages, and the installable-app checks, which cost about 8 minutes) and `common-secret-leak`
+(`scripts/e2e.sh --project=desktop race-day`, then a search of the database, the logs, and the mail for the
+marked values in `web/e2e/people.ts`). `scripts/e2e.sh` runs the same stack locally. Both images are pinned by
+digest, and `scripts/check-api-image.sh` fails when the API image is not the release of `web/api.lock`.
+`scripts/run-ops-local.sh .github/workflows/ops.yml` runs the ops jobs from the pinned commondevops.
 
-Pinned reusable workflows: `commondevops` v6.20.1, `containerdevops` 6.17.1, `nodedevops` 1.4.0.
+`web/api.lock` follows the lock format of the scaffold (`repository`, `tag`, and files with paths from the
+repository root). `npm run contract -- check --release` and `-- update vX.Y.Z` run its script.
+
+Pinned reusable workflows: `commondevops` v6.32.0, `containerdevops` 6.26.0, `nodedevops` 1.10.0.
 
 ## Conventions
 
@@ -47,14 +53,18 @@ Pinned reusable workflows: `commondevops` v6.20.1, `containerdevops` 6.17.1, `no
 - The Content-Security-Policy forbids blob workers, so the spreadsheet packages are imported from
   their `universal` and `universal-single-thread` entries.
 - nginx does not know `.mjs`. Without the rule in `web/nginx.conf`, reading a PDF fails.
-- CI runs Gitleaks from `web/`, so `web/.gitleaks.toml` is a link to the file in the root.
+- No hosted job runs Gitleaks. The local gate runs it from the root with `.gitleaks.toml`.
 - The Playwright image in `scripts/e2e.sh` must have the version of `@playwright/test`.
 - BuildKit of Docker 28, which CI uses, gives a folder made by `COPY --chmod` the mode 0755. So the
   Dockerfile copies the folder above `/tmp`.
 - nginx appends to `X-Forwarded-For`. The API counts from the right with `TRUSTED_PROXIES`.
-- The mutation score has no hosted workflow. Run `npx @stryker-mutator/core@8.7.1 run` in `web/`, in the
-  full Node 24 image, because the slim one has no `ps`. It takes about 90 minutes. The score was 89.5 on
-  2026-12-20, and the limit is 70.
+- The mutation score runs from `mutation-node.yml` every Sunday (about 90 minutes, `node-mutation` at 1.10.0). It
+  reads the floor from the pinned node profile. The score was 89.5 on 2026-12-20. To run it here, use the full
+  Node 24 image, because the slim one has no `ps`: `npx stryker run` in `web/`.
+- The GHCR package skadi-api must let this repository pull it, or the hosted browser tests cannot start the stack.
+- A GITHUB_TOKEN release raises no `release` event. `release.yml` therefore publishes the image, creates the
+  release, and writes the digests in one run on the tag push, and `images.yml` no longer publishes.
+- No format check runs: Prettier would rewrite most files. Add it in a separate pull request that reformats the tree.
 
 - The local gate moves `.cache` away while it checks ignore dates, because `commondevops` has its own.
 
@@ -70,4 +80,4 @@ Pinned reusable workflows: `commondevops` v6.20.1, `containerdevops` 6.17.1, `no
 - Wave 1 started on 2026-12-19 and ends with 1.0.0.
 - 1.0.1 moves to Vite 8, ESLint 10, React Router 8, jsdom 31, and knip 6.
 
-*Last updated: 2026-12-20.*
+*Last updated: 2026-12-23.*

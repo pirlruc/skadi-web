@@ -2,7 +2,17 @@
 
 ## Reporting a vulnerability
 
-Do not open a public issue for a vulnerability. Use coordinated disclosure: email the maintainer with a description, the affected component, and a way to reproduce it. The response timeline is an acknowledgement within 7 days and a fix or a mitigation plan within 30 days. Do not cite a release version in a badge answer; point at this process instead.
+Do not open a public issue for a vulnerability. Use coordinated disclosure: report it privately at
+https://github.com/pirlruc/skadi-web/security/advisories/new, with a description, the affected component,
+and a way to reproduce it.
+
+| Step | Time |
+|------|------|
+| Acknowledgement | Within 7 days |
+| Fix or mitigation plan | Within 30 days |
+| Public disclosure | After a fix is released, or after 90 days, whichever comes first. The reporter is named if they agree |
+
+Do not cite a release version in a badge answer; point at this process instead.
 
 ## Supported versions
 

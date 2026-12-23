@@ -177,3 +177,79 @@ milestones:
             instructions:
               files: [web/pwa/, web/src/push.ts, web/src/ui/notices/]
             verification: [sh scripts/e2e.sh]
+
+      - id: SKW-OPS-001
+        status: open
+        title: Move to nodedevops 1.10.0 and delete the copied gate scripts
+        overview:
+          problem: The workflow pins nodedevops 1.4.0. That release passes when the coverage percentage is missing or not a number, and when a command is empty. scripts/coverage-summary.mjs converts the LCOV report, which nodedevops now reads by itself. The app has a service worker, and no hosted job checks the offline start, the caches, or an update.
+          goal: The repository pins nodedevops 1.10.0 and keeps no copy of a shared gate. The inputs are in https://github.com/pirlruc/nodedevops/blob/1.10.0/docs/workflows.md.
+        decision: >-
+          In the context of the shared Node gate, facing copied scripts and a pin that accepts a
+          coverage report without a number, we decided to move to nodedevops 1.10.0 and use its
+          inputs, to achieve one implementation of each gate, accepting that a false pass can turn
+          red after the move.
+        acceptance_criteria:
+          - node-quality uses coverage_report with the LCOV file, and scripts/coverage-summary.mjs is gone
+          - strict_tsconfigs and run_knip are on, and the floors and the complexity limit come from the pinned profile
+          - run_pwa and run_axe of node-e2e check the production build on every pull request, with the API paths in pwa_api_paths
+          - the mutation score runs from a schedule through node-mutation
+        guardrail_refs: [NODE-TEST-002, NODE-TEST-005, NODE-CPLX-001, CI-034, CI-035]
+        tasks:
+          - id: SKW-OPS-001-T1
+            status: open
+            title: Move the pin and remove the copies
+            instructions:
+              files: [.github/workflows/, web/scripts/]
+            verification:
+              - The pull request runs node-quality and node-e2e at 1.10.0 and passes
+
+      - id: SKW-OPS-002
+        status: open
+        title: Use the shared contract and leak checks
+        overview:
+          problem: "`npm run contract` compared the pinned contract with the release of the API, and `scripts/check-leaks.py` looked for marked values in what the server keeps. `common-client-contract` and `common-secret-leak` now do both checks for any client."
+          goal: The shared workflows run in CI, and the local copies are gone.
+        decision: >-
+          In the context of a client that pins the contract of an API, facing local scripts for a
+          check that several clients need, we decided to call the shared workflows, to achieve one
+          tested implementation, accepting its input format.
+        acceptance_criteria:
+          - "`common-client-contract` checks the lock and the generated client"
+          - "`common-secret-leak` checks the marked values of the browser tests"
+          - "`scripts/check-leaks.py` and `web/scripts/contract.mjs` are removed"
+          - "The inputs follow the reference: https://github.com/pirlruc/commondevops/blob/v6.31.0/docs/workflows.md"
+        guardrail_refs: [CI-034, CI-035]
+        tasks:
+          - id: SKW-OPS-002-T1
+            status: open
+            title: Call the shared workflows and delete the copies
+            instructions:
+              files: [.github/workflows/ci.yml, scripts/check-leaks.py, web/scripts/contract.mjs]
+            verification:
+              - The local parity script passes
+              - A changed byte in the pinned contract fails in a trial run
+
+      - id: SKW-POLICY-001
+        status: open
+        title: Call the shared policy workflow instead of the copied jobs
+        overview:
+          problem: ops.yml checks out check_ignore_horizon, check_concurrency_groups, and check_workflow_permissions one by one and installs their dependencies by hand. A new module of a script breaks the sparse checkout.
+          goal: ops.yml calls common-policy at the commondevops pin, and the copied jobs are gone.
+        decision: >-
+          In the context of the workflow policy checks, facing two jobs that check out single
+          scripts of commondevops, we decided to call common-policy, to achieve checks that get
+          fixes with the pin, accepting the inputs of that workflow.
+        acceptance_criteria:
+          - The shared workflow runs the same checks
+          - A workflow with an injected fault fails
+          - The aggregate job needs the new call
+        guardrail_refs: [CI-018, CI-025, CI-058]
+        tasks:
+          - id: SKW-POLICY-001-T1
+            status: open
+            title: Replace the two jobs
+            instructions:
+              files: [.github/workflows/ops.yml]
+            verification:
+              - The ops workflow is green on the pull request
