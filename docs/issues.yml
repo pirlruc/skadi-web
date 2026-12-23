@@ -309,7 +309,7 @@ milestones:
             verification: [npm test]
           - id: SKW-009-T6
             status: open
-            title: Clear caches on lock, keep the reminder in the vault, bind the confirmation, and bound the audit log (W8, W9, W10, W11)
+            title: Clear caches on lock, drop the plain-text expiry reminder, bind the confirmation, and bound the audit log (W8, W9, W10, W11)
             instructions:
               files: [web/src/vault/, web/src/ui/vault/, web/src/ui/account/, web/src/ui/enrollment/]
             verification: [npm test]
