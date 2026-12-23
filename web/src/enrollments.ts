@@ -32,9 +32,19 @@ export interface Step {
 
 export const STEPS: readonly Step[] = [
   { status: "approved", from: ["interested"], label: "Aprovar" },
-  { status: "enrolled", from: ["approved"], label: "Marcar como inscritos", confirm: "Marcar como inscritos? Os dados partilhados são apagados do servidor." },
+  {
+    status: "enrolled",
+    from: ["approved"],
+    label: "Marcar como inscritos",
+    confirm: "Marcar como inscritos? Os dados partilhados são apagados do servidor.",
+  },
   { status: "confirmed", from: ["enrolled"], label: "Confirmar" },
-  { status: "cancelled", from: ["interested", "approved", "enrolled", "confirmed"], label: "Cancelar", confirm: "Cancelar estas inscrições?" },
+  {
+    status: "cancelled",
+    from: ["interested", "approved", "enrolled", "confirmed"],
+    label: "Cancelar",
+    confirm: "Cancelar estas inscrições?",
+  },
   { status: "interested", from: ["cancelled"], label: "Reabrir" },
 ];
 
@@ -54,9 +64,15 @@ export function registrationTable(rows: readonly OpenRow[]): Table {
   const shared = new Set(rows.flatMap((item) => Object.keys(item.profile)));
   const fields = FIELDS.filter((field) => shared.has(field.name));
   const line = ({ row, profile }: OpenRow) => [
-    row.alias, row.distance_name, row.federated ? "Sim" : "Não", ...fields.map((field) => shown(field.name, profile[field.name])),
+    row.alias,
+    row.distance_name,
+    row.federated ? "Sim" : "Não",
+    ...fields.map((field) => shown(field.name, profile[field.name])),
   ];
-  return [["Atleta", "Distância", "Federado", ...fields.map((field) => field.label)], ...rows.map(line)];
+  return [
+    ["Atleta", "Distância", "Federado", ...fields.map((field) => field.label)],
+    ...rows.map(line),
+  ];
 }
 
 /** Write a value as a person reads it. */

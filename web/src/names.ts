@@ -4,11 +4,18 @@ const PARTICLES = new Set(["de", "da", "do", "dos", "das", "e"]);
 
 /** Write a text in small letters without accents or punctuation. */
 export function fold(text: string): string {
-  return text.normalize("NFD").replaceAll(/[\p{M}ºª]/gu, "").toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return text
+    .normalize("NFD")
+    .replaceAll(/[\p{M}ºª]/gu, "")
+    .toLowerCase()
+    .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
 }
 
 function parts(name: string): string[] {
-  return fold(name).split(" ").filter((part) => part && !PARTICLES.has(part));
+  return fold(name)
+    .split(" ")
+    .filter((part) => part && !PARTICLES.has(part));
 }
 
 /** Tell whether two words differ by at most one letter. */
@@ -50,7 +57,10 @@ function pairUp(short: readonly string[], long: readonly string[]): number {
 
 /** Say from 0 to 1 how alike two names are. Only the same words give 1. */
 export function likeness(first: string, second: string): number {
-  const [short, long] = [parts(first), parts(second)].sort((a, b) => a.length - b.length) as [string[], string[]];
+  const [short, long] = [parts(first), parts(second)].sort((a, b) => a.length - b.length) as [
+    string[],
+    string[],
+  ];
   if (short.length === 0) {
     return 0;
   }

@@ -30,7 +30,17 @@ export function Distances({ race }: { race: Race }) {
     <Section title="Distâncias">
       {distances.length > 1 ? (
         <div role="group" aria-label="Distância" className="flex flex-wrap gap-2">
-          {distances.map((item) => <button key={item.id} type="button" aria-pressed={item.id === distance.id} onClick={() => setPicked(item.id)} className={choiceClass(item.id === distance.id)}>{item.name}</button>)}
+          {distances.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={item.id === distance.id}
+              onClick={() => setPicked(item.id)}
+              className={choiceClass(item.id === distance.id)}
+            >
+              {item.name}
+            </button>
+          ))}
         </div>
       ) : null}
       <OneDistance raceId={race.id} distance={distance} />
@@ -38,7 +48,8 @@ export function Distances({ race }: { race: Race }) {
   );
 }
 
-const optional = <T,>(value: T | null | undefined, show: (value: T) => string) => (value === null || value === undefined ? null : show(value));
+const optional = <T,>(value: T | null | undefined, show: (value: T) => string) =>
+  value === null || value === undefined ? null : show(value);
 
 function OneDistance({ raceId, distance }: { raceId: string; distance: Distance }) {
   const track = safeHref(distance.gpx_url);
@@ -53,7 +64,13 @@ function OneDistance({ raceId, distance }: { raceId: string; distance: Distance 
           ["Descida (D−)", optional(distance.elevation_loss_m, formatMetres)],
           ["Altitude máxima", optional(distance.max_altitude_m, formatMetres)],
           ["Partida", optional(distance.start_datetime, formatMoment)],
-          ["Tempo limite", optional(distance.cutoff_minutes, (minutes) => `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`)],
+          [
+            "Tempo limite",
+            optional(
+              distance.cutoff_minutes,
+              (minutes) => `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`,
+            ),
+          ],
           ["Abastecimentos", optional(distance.aid_stations_count, String)],
           ["Pontos ITRA", optional(distance.itra_points, String)],
           ["Vagas", optional(distance.spots_remaining ?? distance.max_participants, String)],
@@ -62,8 +79,16 @@ function OneDistance({ raceId, distance }: { raceId: string; distance: Distance 
       />
       {track ? <Elevation raceId={raceId} distance={distance} /> : null}
       <div className="flex flex-wrap gap-4 empty:hidden">
-        {track ? <a href={track} target="_blank" rel="noopener noreferrer" className={buttonClass("link")}>Percurso GPX</a> : null}
-        {map ? <a href={map} target="_blank" rel="noopener noreferrer" className={buttonClass("link")}>Mapa do percurso</a> : null}
+        {track ? (
+          <a href={track} target="_blank" rel="noopener noreferrer" className={buttonClass("link")}>
+            Percurso GPX
+          </a>
+        ) : null}
+        {map ? (
+          <a href={map} target="_blank" rel="noopener noreferrer" className={buttonClass("link")}>
+            Mapa do percurso
+          </a>
+        ) : null}
       </div>
     </div>
   );
@@ -85,14 +110,42 @@ function Elevation({ raceId, distance }: { raceId: string; distance: Distance })
   };
   return (
     <figure className="space-y-1.5">
-      <svg viewBox={`0 0 ${CHART.width} ${CHART.height}`} preserveAspectRatio="none" role="img" aria-label={`Perfil de ${distance.name}: de ${profile.low} a ${profile.high} metros`} onPointerMove={follow} onPointerLeave={() => setShare(null)} className="h-36 w-full touch-pan-y rounded-lg bg-muted text-accent">
+      <svg
+        viewBox={`0 0 ${CHART.width} ${CHART.height}`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={`Perfil de ${distance.name}: de ${profile.low} a ${profile.high} metros`}
+        onPointerMove={follow}
+        onPointerLeave={() => setShare(null)}
+        className="h-36 w-full touch-pan-y rounded-lg bg-muted text-accent"
+      >
         <polygon points={profile.area} fill="currentColor" opacity="0.18" />
-        <polyline points={profile.line} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        {share === null ? null : <line x1={share * CHART.width} x2={share * CHART.width} y1="0" y2={CHART.height} stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
+        <polyline
+          points={profile.line}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          vectorEffect="non-scaling-stroke"
+        />
+        {share === null ? null : (
+          <line
+            x1={share * CHART.width}
+            x2={share * CHART.width}
+            y1="0"
+            y2={CHART.height}
+            stroke="currentColor"
+            strokeWidth="1"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
       </svg>
       <figcaption className="flex flex-wrap justify-between gap-2 text-xs text-soft tabular-nums">
-        <span>{profile.low} a {profile.high} m de altitude</span>
-        <span>{point ? `km ${point[0].toFixed(1)}: ${Math.round(point[1])} m` : formatKm(profile.km)}</span>
+        <span>
+          {profile.low} a {profile.high} m de altitude
+        </span>
+        <span>
+          {point ? `km ${point[0].toFixed(1)}: ${Math.round(point[1])} m` : formatKm(profile.km)}
+        </span>
       </figcaption>
     </figure>
   );

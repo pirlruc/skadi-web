@@ -16,7 +16,14 @@ export interface Filters {
   sort: "score" | "date" | "near";
 }
 
-export const NO_FILTERS: Filters = { text: "", type: "", district: "", near: 0, month: "", sort: "date" };
+export const NO_FILTERS: Filters = {
+  text: "",
+  type: "",
+  district: "",
+  near: 0,
+  month: "",
+  sort: "date",
+};
 
 type Test = (race: Card, ranked: RankedRace | undefined) => boolean;
 
@@ -35,7 +42,11 @@ function tests({ text, type, district, near, month }: Filters): Test[] {
 }
 
 /** Return the races that pass every filter, in the chosen order. */
-export function discover(races: readonly Card[], ranked: ReadonlyMap<string, RankedRace>, filters: Filters): Card[] {
+export function discover(
+  races: readonly Card[],
+  ranked: ReadonlyMap<string, RankedRace>,
+  filters: Filters,
+): Card[] {
   const passes = tests(filters);
   const far = (race: Card) => ranked.get(race.id)?.home_km ?? Number.POSITIVE_INFINITY;
   const orders = {

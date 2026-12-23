@@ -18,18 +18,28 @@ export class Problem extends Error {
   }
 }
 
-const OFFLINE = new Problem(0, "offline", "Sem ligação ao servidor. Tenta outra vez daqui a pouco.");
+const OFFLINE = new Problem(
+  0,
+  "offline",
+  "Sem ligação ao servidor. Tenta outra vez daqui a pouco.",
+);
 
 function readProblem(status: number, body: unknown): Problem {
   const { code, title } = (body ?? {}) as { code?: unknown; title?: unknown };
   if (typeof code === "string" && typeof title === "string") {
     return new Problem(status, code, title);
   }
-  return new Problem(status, "unexpected", "O servidor não respondeu como esperado. Tenta outra vez.");
+  return new Problem(
+    status,
+    "unexpected",
+    "O servidor não respondeu como esperado. Tenta outra vez.",
+  );
 }
 
 /** Wait for an answer, and turn every failure into a `Problem`. */
-export async function ask<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
+export async function ask<T>(
+  call: Promise<{ data?: T; error?: unknown; response: Response }>,
+): Promise<T> {
   const answer = await call.catch(() => {
     throw OFFLINE;
   });

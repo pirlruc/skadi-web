@@ -14,7 +14,12 @@ export interface Copies {
 /** Choose the newest copy that this device can open. */
 export function newest({ stored, server }: Copies): StoredVault | null {
   if (server?.backup && (!stored || server.revision > stored.synced)) {
-    return { document: server.backup, synced: server.revision, backup: true, remindFrom: stored?.remindFrom ?? null };
+    return {
+      document: server.backup,
+      synced: server.revision,
+      backup: true,
+      remindFrom: stored?.remindFrom ?? null,
+    };
   }
   return stored;
 }

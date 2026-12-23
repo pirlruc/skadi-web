@@ -40,13 +40,19 @@ function Opener({ rows, open }: { rows: readonly Enrollment[]; open: OpenVault }
     return (
       <div className="space-y-3">
         <Failure text={read.error} />
-        <Action look="main" busy={read.busy} onClick={() => read.act()}>Abrir dados</Action>
+        <Action look="main" busy={read.busy} onClick={() => read.act()}>
+          Abrir dados
+        </Action>
       </div>
     );
   }
   return (
     <div className="space-y-4">
-      {opened.failed.length > 0 ? <Message tone="warn">Não foi possível abrir os dados de: {opened.failed.join(", ")}. Pede-os outra vez.</Message> : null}
+      {opened.failed.length > 0 ? (
+        <Message tone="warn">
+          Não foi possível abrir os dados de: {opened.failed.join(", ")}. Pede-os outra vez.
+        </Message>
+      ) : null}
       {opened.rows.length > 0 ? <OpenTable opened={opened} /> : null}
       <Action onClick={() => setOpened(null)}>Fechar dados</Action>
     </div>
@@ -61,27 +67,52 @@ function OpenTable({ opened }: { opened: Opened }) {
     const file = await tableFile([head, ...lines], kind);
     // The log comes first, so no file exists that it does not know about.
     const body = { enrollment_ids: opened.rows.map((item) => item.row.id) };
-    await ask(api.POST("/api/v1/teams/{team_id}/envelopes/exported", { params: { path: { team_id: team.id } }, body }));
+    await ask(
+      api.POST("/api/v1/teams/{team_id}/envelopes/exported", {
+        params: { path: { team_id: team.id } },
+        body,
+      }),
+    );
     download(file, `inscricoes.${kind}`);
   });
   return (
     <>
       <Wide label="Tabela de dados">
         <table className="w-full text-left text-sm whitespace-nowrap">
-          <thead className="text-xs text-soft"><tr>{head.map((name) => <th key={name} scope="col" className="py-1.5 pr-4 font-medium">{name}</th>)}</tr></thead>
+          <thead className="text-xs text-soft">
+            <tr>
+              {head.map((name) => (
+                <th key={name} scope="col" className="py-1.5 pr-4 font-medium">
+                  {name}
+                </th>
+              ))}
+            </tr>
+          </thead>
           <tbody className="divide-y divide-line">
             {lines.map((line, index) => (
-              <tr key={opened.rows[index]?.row.id}>{line.map((cell, column) => <td key={head[column]} className="py-2 pr-4 text-ink select-all">{cell}</td>)}</tr>
+              <tr key={opened.rows[index]?.row.id}>
+                {line.map((cell, column) => (
+                  <td key={head[column]} className="py-2 pr-4 text-ink select-all">
+                    {cell}
+                  </td>
+                ))}
+              </tr>
             ))}
           </tbody>
         </table>
       </Wide>
       <Failure text={save.error} />
       <div className="flex flex-wrap gap-2">
-        <Action busy={save.busy} onClick={() => save.act("xlsx")}>Exportar XLSX</Action>
-        <Action busy={save.busy} onClick={() => save.act("csv")}>Exportar CSV</Action>
+        <Action busy={save.busy} onClick={() => save.act("xlsx")}>
+          Exportar XLSX
+        </Action>
+        <Action busy={save.busy} onClick={() => save.act("csv")}>
+          Exportar CSV
+        </Action>
       </div>
-      <p className="text-xs text-soft">O ficheiro não está cifrado. Apaga-o depois de inscreveres a equipa.</p>
+      <p className="text-xs text-soft">
+        O ficheiro não está cifrado. Apaga-o depois de inscreveres a equipa.
+      </p>
     </>
   );
 }

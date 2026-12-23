@@ -22,15 +22,23 @@ export function ExpiryAlert() {
     const ending = expiring(open.content.profile, now);
     return ending.length > 0 ? (
       <Message tone="warn">
-        {ending.map((item) => <p key={item.name}>{item.label}: {item.expired ? "caducou a" : "termina a"} {formatDay(item.day)}.</p>)}
-        <Link to="/cofre" className="font-semibold underline">Atualizar o cofre</Link>
+        {ending.map((item) => (
+          <p key={item.name}>
+            {item.label}: {item.expired ? "caducou a" : "termina a"} {formatDay(item.day)}.
+          </p>
+        ))}
+        <Link to="/cofre" className="font-semibold underline">
+          Atualizar o cofre
+        </Link>
       </Message>
     ) : null;
   }
   return stored?.remindFrom && stored.remindFrom <= now ? (
     <Message tone="warn">
       <p>Um documento do teu cofre está a chegar ao fim da validade.</p>
-      <Link to="/cofre" className="font-semibold underline">Abrir o cofre</Link>
+      <Link to="/cofre" className="font-semibold underline">
+        Abrir o cofre
+      </Link>
     </Message>
   ) : null;
 }
@@ -40,9 +48,14 @@ export function QuestionAlert() {
   const { read } = useServices();
   const waiting = useQuery(read.questions()).data?.length ?? 0;
   return waiting > 0 ? (
-    <Link to="/cofre/partilhas" className={`${PANEL} flex items-center gap-3 p-4 text-sm font-medium text-ink hover:bg-strong`}>
+    <Link
+      to="/cofre/partilhas"
+      className={`${PANEL} flex items-center gap-3 p-4 text-sm font-medium text-ink hover:bg-strong`}
+    >
       <ShieldAlert aria-hidden="true" className="size-5 text-accent" />
-      <span className="flex-1">{waiting === 1 ? "Uma equipa pediu" : "As equipas pediram"} os teus dados para te inscrever.</span>
+      <span className="flex-1">
+        {waiting === 1 ? "Uma equipa pediu" : "As equipas pediram"} os teus dados para te inscrever.
+      </span>
       <ChevronRight aria-hidden="true" className="size-5 text-soft" />
     </Link>
   ) : null;
@@ -64,7 +77,10 @@ export function Home() {
         <ul className="space-y-2">
           {teams.map((team) => (
             <li key={team.id}>
-              <Link to={`/equipas/${team.id}`} className={`${PANEL} flex items-center gap-3 p-4 font-medium text-ink hover:bg-strong`}>
+              <Link
+                to={`/equipas/${team.id}`}
+                className={`${PANEL} flex items-center gap-3 p-4 font-medium text-ink hover:bg-strong`}
+              >
                 <Users aria-hidden="true" className="size-5 text-accent" />
                 <span className="flex-1">{team.name}</span>
                 <ChevronRight aria-hidden="true" className="size-5 text-soft" />
@@ -73,7 +89,9 @@ export function Home() {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-soft">Ainda não estás em nenhuma equipa. Pede um convite a quem a administra, ou cria uma.</p>
+        <p className="text-sm text-soft">
+          Ainda não estás em nenhuma equipa. Pede um convite a quem a administra, ou cria uma.
+        </p>
       )}
       <NewTeam />
     </Page>
@@ -90,7 +108,13 @@ export function NewTeam() {
   );
   return (
     <Section title="Criar equipa">
-      <Form onSubmit={create.act} submit="Criar equipa" busy={create.busy} error={create.error} look="quiet">
+      <Form
+        onSubmit={create.act}
+        submit="Criar equipa"
+        busy={create.busy}
+        error={create.error}
+        look="quiet"
+      >
         <Input label="Nome da equipa" name="name" required maxLength={80} />
       </Form>
     </Section>

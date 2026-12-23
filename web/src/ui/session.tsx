@@ -26,7 +26,11 @@ export function SignedIn() {
             <Outlet />
           </MeContext>
         ) : (
-          <Navigate to="/entrar" replace state={{ from: `${here.pathname}${here.search}${here.hash}` }} />
+          <Navigate
+            to="/entrar"
+            replace
+            state={{ from: `${here.pathname}${here.search}${here.hash}` }}
+          />
         )
       }
     </Loaded>

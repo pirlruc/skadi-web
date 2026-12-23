@@ -1,10 +1,22 @@
 /** Dates, distances, times, and prices as people in Portugal write them. */
 
 const ZONE = "Europe/Lisbon";
-const day = new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+const day = new Intl.DateTimeFormat("pt-PT", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "UTC",
+});
 const weekday = new Intl.DateTimeFormat("pt-PT", { weekday: "short", timeZone: "UTC" });
 const month = new Intl.DateTimeFormat("pt-PT", { month: "long", year: "numeric", timeZone: "UTC" });
-const moment = new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: ZONE });
+const moment = new Intl.DateTimeFormat("pt-PT", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: ZONE,
+});
 const lisbonDay = new Intl.DateTimeFormat("sv-SE", { timeZone: ZONE });
 const euros = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
 const decimal = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 1 });
@@ -78,25 +90,37 @@ export function formatPace(secondsPerKm: number): string {
 
 /** Read a race time: h:mm:ss or mm:ss, also with fractions of a second. */
 export function parseTime(text: string): number | null {
-  const match = /^(?:(\d{1,3})[:h](?=[0-5]?\d[:m']))?(\d{1,3})[:m']([0-5]\d)(?:[.,]\d+)?s?"?$/.exec(text.trim());
-  const [hours, minutes, seconds] = [match?.[1], match?.[2], match?.[3]].map((part) => Number(part ?? 0)) as [number, number, number];
+  const match = /^(?:(\d{1,3})[:h](?=[0-5]?\d[:m']))?(\d{1,3})[:m']([0-5]\d)(?:[.,]\d+)?s?"?$/.exec(
+    text.trim(),
+  );
+  const [hours, minutes, seconds] = [match?.[1], match?.[2], match?.[3]].map((part) =>
+    Number(part ?? 0),
+  ) as [number, number, number];
   return hours * 3600 + minutes * 60 + seconds || null;
 }
 
 /** Write a date and time for an input of the type `datetime-local`, in Lisbon time. */
 export function toLocalInput(iso: string): string {
-  const parts = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "short", timeZone: ZONE }).format(new Date(iso));
+  const parts = new Intl.DateTimeFormat("sv-SE", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: ZONE,
+  }).format(new Date(iso));
   return parts.replace(" ", "T");
 }
 
 /** Read the Lisbon time of an input of the type `datetime-local`. */
 export function fromLocalInput(local: string): string | null {
   // Some browsers read a date out of almost any text, also out of an empty one.
-  const guess = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local) ? Date.parse(`${local}:00Z`) : Number.NaN;
+  const guess = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)
+    ? Date.parse(`${local}:00Z`)
+    : Number.NaN;
   if (Number.isNaN(guess)) {
     return null;
   }
   // Lisbon is at most one hour ahead of UTC.
-  const match = [0, 3_600_000].map((shift) => new Date(guess - shift)).find((date) => toLocalInput(date.toISOString()) === local);
+  const match = [0, 3_600_000]
+    .map((shift) => new Date(guess - shift))
+    .find((date) => toLocalInput(date.toISOString()) === local);
   return (match ?? new Date(guess)).toISOString();
 }

@@ -29,7 +29,8 @@ registerHooks({
   },
 });
 
-const view = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://127.0.0.1/" }).window;
+const view = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://127.0.0.1/" })
+  .window;
 
 function install(name: string, value: unknown): void {
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
@@ -44,7 +45,11 @@ Object.defineProperty(view, "matchMedia", {
 Object.defineProperty(view, "confirm", { value: () => true, configurable: true, writable: true });
 
 // jsdom has no layout, so there is nothing to scroll.
-Object.defineProperty(view, "scrollTo", { value: () => undefined, configurable: true, writable: true });
+Object.defineProperty(view, "scrollTo", {
+  value: () => undefined,
+  configurable: true,
+  writable: true,
+});
 
 install("window", view);
 install("document", view.document);

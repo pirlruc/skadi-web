@@ -68,7 +68,11 @@ export async function createVault(userId: string, passphrase: string): Promise<O
   return { document: await sealContent(head, key, asJson(content)), key, content };
 }
 
-async function openWith(document: VaultDocument, method: "passphrase" | "passkey", wrapping: Bytes): Promise<OpenVault> {
+async function openWith(
+  document: VaultDocument,
+  method: "passphrase" | "passkey",
+  wrapping: Bytes,
+): Promise<OpenVault> {
   const wrap = document.wraps.find((item) => item.method === method);
   if (!wrap) {
     throw new Error("no such way to unlock");
@@ -78,7 +82,10 @@ async function openWith(document: VaultDocument, method: "passphrase" | "passkey
 }
 
 /** Unlock with the passphrase. */
-export async function openWithPassphrase(document: VaultDocument, passphrase: string): Promise<OpenVault> {
+export async function openWithPassphrase(
+  document: VaultDocument,
+  passphrase: string,
+): Promise<OpenVault> {
   return openWith(document, "passphrase", await wrappingKey(passphrase, document.kdf));
 }
 
@@ -87,7 +94,11 @@ export async function openWithPasskey(document: VaultDocument, prf: Bytes): Prom
   return openWith(document, "passkey", await passkeyKey(prf));
 }
 
-async function next(open: OpenVault, change: Partial<Pick<VaultDocument, "kdf" | "wraps">>, content = open.content): Promise<OpenVault> {
+async function next(
+  open: OpenVault,
+  change: Partial<Pick<VaultDocument, "kdf" | "wraps">>,
+  content = open.content,
+): Promise<OpenVault> {
   const { user_id, revision, kdf, wraps } = open.document;
   const head = { user_id, revision: revision + 1, kdf, wraps, ...change };
   return { key: open.key, content, document: await sealContent(head, open.key, asJson(content)) };
@@ -101,13 +112,28 @@ export function withContent(open: OpenVault, change: Partial<Content>): Promise<
 /** Replace the passphrase. Passkeys stay. */
 export async function withPassphrase(open: OpenVault, passphrase: string): Promise<OpenVault> {
   const { kdf, wrap } = await passphraseWrap(open.document.user_id, passphrase, open.key);
-  return next(open, { kdf, wraps: [wrap, ...open.document.wraps.filter((item) => item.method !== "passphrase")] });
+  return next(open, {
+    kdf,
+    wraps: [wrap, ...open.document.wraps.filter((item) => item.method !== "passphrase")],
+  });
 }
 
 /** Add or replace the passkey of this account. */
-export async function withPasskey(open: OpenVault, credentialId: string, prf: Bytes): Promise<OpenVault> {
-  const wrap = await wrapKey(open.document.user_id, "passkey", await passkeyKey(prf), open.key, credentialId);
-  return next(open, { wraps: [...open.document.wraps.filter((item) => item.method !== "passkey"), wrap] });
+export async function withPasskey(
+  open: OpenVault,
+  credentialId: string,
+  prf: Bytes,
+): Promise<OpenVault> {
+  const wrap = await wrapKey(
+    open.document.user_id,
+    "passkey",
+    await passkeyKey(prf),
+    open.key,
+    credentialId,
+  );
+  return next(open, {
+    wraps: [...open.document.wraps.filter((item) => item.method !== "passkey"), wrap],
+  });
 }
 
 /** Number a local vault after the one on the server, to replace it. */

@@ -1,10 +1,25 @@
 /** The vault of the signed-in account. Its content lives in memory, and locks after a while. */
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { ask, Problem, type Api, type Schemas } from "../../api/client.ts";
-import { after, checksum, openWithPasskey, openWithPassphrase, type OpenVault } from "../../vault/content.ts";
+import {
+  after,
+  checksum,
+  openWithPasskey,
+  openWithPassphrase,
+  type OpenVault,
+} from "../../vault/content.ts";
 import { filled, remindFrom } from "../../vault/fields.ts";
 import { askPasskey, passkeyOf } from "../../vault/passkey.ts";
 import { isBehind, newest, type Copies } from "../../vault/state.ts";
@@ -58,7 +73,12 @@ function statusOf(copies: Copies | undefined, open: OpenVault | null): VaultStat
   return copies.server ? "elsewhere" : "none";
 }
 
-async function store(api: Api, next: OpenVault, known: number, backup: boolean): Promise<OpenVault> {
+async function store(
+  api: Api,
+  next: OpenVault,
+  known: number,
+  backup: boolean,
+): Promise<OpenVault> {
   const numbered = next.document.revision > known ? next : await after(next, known);
   const body = {
     based_on: known,
@@ -70,7 +90,12 @@ async function store(api: Api, next: OpenVault, known: number, backup: boolean):
   };
   await ask(api.PUT("/api/v1/me/vault", { body }));
   const { revision } = numbered.document;
-  await writeVault({ document: numbered.document, synced: revision, backup, remindFrom: remindFrom(numbered.content.profile) });
+  await writeVault({
+    document: numbered.document,
+    synced: revision,
+    backup,
+    remindFrom: remindFrom(numbered.content.profile),
+  });
   return numbered;
 }
 
@@ -109,7 +134,10 @@ function useQueue() {
   return useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
     const run = last.current.then(task);
     // The caller gets the error. The queue only waits for the end.
-    last.current = run.then(() => null, () => null);
+    last.current = run.then(
+      () => null,
+      () => null,
+    );
     return run;
   }, []);
 }
@@ -155,7 +183,12 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       // An earlier change may be newer than what this page shows.
       const now = client.getQueryData<Copies>(["vault", me.id]);
       const before = now ? newest(now) : null;
-      const saved = await store(api, next, knownRevision(now, before), backup ?? before?.backup ?? true);
+      const saved = await store(
+        api,
+        next,
+        knownRevision(now, before),
+        backup ?? before?.backup ?? true,
+      );
       await refetch();
       return saved;
     };

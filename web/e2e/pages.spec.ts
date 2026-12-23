@@ -4,7 +4,17 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import writeExcel from "write-excel-file/universal";
 
-import { choose, createTeam, createVault, fillVault, person, press, section, signUp, unlock } from "./people.ts";
+import {
+  choose,
+  createTeam,
+  createVault,
+  fillVault,
+  person,
+  press,
+  section,
+  signUp,
+  unlock,
+} from "./people.ts";
 
 const WIDTHS = [360, 768, 1440];
 const SHOTS = process.env.SHOTS;
@@ -13,9 +23,11 @@ const SHOTS = process.env.SHOTS;
 function racePdf(): Buffer {
   const text = "BT /F1 12 Tf 50 700 Td (2023) Tj 120 0 Td (Corrida do PDF) Tj ET";
   const objects = [
-    "<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+    "<</Type/Catalog/Pages 2 0 R>>",
+    "<</Type/Pages/Kids[3 0 R]/Count 1>>",
     "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
-    `<</Length ${text.length}>>stream\n${text}\nendstream`, "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+    `<</Length ${text.length}>>stream\n${text}\nendstream`,
+    "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
   ];
   let body = "%PDF-1.4\n";
   const places = objects.map((object, index) => {
@@ -23,7 +35,10 @@ function racePdf(): Buffer {
     body += `${index + 1} 0 obj${object}endobj\n`;
     return `${String(at).padStart(10, "0")} 00000 n \n`;
   });
-  return Buffer.from(`${body}xref\n0 6\n0000000000 65535 f \n${places.join("")}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${body.length}\n%%EOF`, "latin1");
+  return Buffer.from(
+    `${body}xref\n0 6\n0000000000 65535 f \n${places.join("")}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${body.length}\n%%EOF`,
+    "latin1",
+  );
 }
 
 /** Check the page as it is, at every width and in both themes. */
@@ -33,12 +48,24 @@ async function review(page: Page, name: string): Promise<void> {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       const where = `${name} ${width} ${colorScheme}`;
-      const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      const wide = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
       expect.soft(wide, `${where}: wider than the screen`).toBeLessThanOrEqual(0);
       const { violations } = await new AxeBuilder({ page }).analyze();
-      expect.soft(violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(" ")).join(", ")}`), where).toEqual([]);
+      expect
+        .soft(
+          violations.map(
+            ({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(" ")).join(", ")}`,
+          ),
+          where,
+        )
+        .toEqual([]);
       if (SHOTS) {
-        await page.screenshot({ path: `${SHOTS}/${name}-${width}-${colorScheme}.png`, fullPage: true });
+        await page.screenshot({
+          path: `${SHOTS}/${name}-${width}-${colorScheme}.png`,
+          fullPage: true,
+        });
       }
     }
   }
@@ -76,18 +103,34 @@ test("every page fits, is accessible, and breaks no rule of the browser", async 
 
   await test.step("a PDF is read on the device", async () => {
     await page.goto(`${home}/historico`);
-    await page.getByLabel("Ficheiro").setInputFiles({ name: "lista.pdf", mimeType: "application/pdf", buffer: racePdf() });
+    await page
+      .getByLabel("Ficheiro")
+      .setInputFiles({ name: "lista.pdf", mimeType: "application/pdf", buffer: racePdf() });
     await press(page, "Ler tabela");
-    await expect(page.getByRole("textbox", { name: /Prova/ }).first()).toHaveValue("Corrida do PDF");
+    await expect(page.getByRole("textbox", { name: /Prova/ }).first()).toHaveValue(
+      "Corrida do PDF",
+    );
   });
 
   await test.step("a spreadsheet is read on the device", async () => {
     await page.goto(`${home}/historico`);
-    const blob = await writeExcel([["Ano", "Prova", "Atletas", "Avaliação"], [2025, "Trail da Serra Alta", 8, 5], [2024, "Corrida do Rio", 4, 3]].map((row) => row.map((value) => ({ value })))).toBlob();
+    const blob = await writeExcel(
+      [
+        ["Ano", "Prova", "Atletas", "Avaliação"],
+        [2025, "Trail da Serra Alta", 8, 5],
+        [2024, "Corrida do Rio", 4, 3],
+      ].map((row) => row.map((value) => ({ value }))),
+    ).toBlob();
     const buffer = Buffer.from(await blob.arrayBuffer());
-    await page.getByLabel("Ficheiro").setInputFiles({ name: "historico.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer });
+    await page.getByLabel("Ficheiro").setInputFiles({
+      name: "historico.xlsx",
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      buffer,
+    });
     await press(page, "Ler tabela");
-    await expect(page.getByRole("textbox", { name: /Prova/ }).first()).toHaveValue("Trail da Serra Alta");
+    await expect(page.getByRole("textbox", { name: /Prova/ }).first()).toHaveValue(
+      "Trail da Serra Alta",
+    );
     await review(page, "historico-tabela");
     await press(page, /^Importar/);
     await expect(page.getByText("Importação concluída.")).toBeVisible();

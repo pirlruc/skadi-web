@@ -56,14 +56,31 @@ function Log({ open }: { open: OpenVault }) {
 function Entries({ state }: { state: LogState }) {
   const entries = state.copy.lines.map(readEntry).reverse();
   return (
-    <Section title="Registo de acessos" intro="Cada linha está assinada e ligada à anterior. O teu cofre guarda uma cópia, para se notar se alguém a mudar.">
+    <Section
+      title="Registo de acessos"
+      intro="Cada linha está assinada e ligada à anterior. O teu cofre guarda uma cópia, para se notar se alguém a mudar."
+    >
       {state.broken ? (
-        <Message tone="bad"><p className="font-semibold">O registo do servidor não continua a tua cópia.</p><p>Alguém pode ter mudado ou apagado linhas. Fala com quem gere o serviço.</p></Message>
+        <Message tone="bad">
+          <p className="font-semibold">O registo do servidor não continua a tua cópia.</p>
+          <p>Alguém pode ter mudado ou apagado linhas. Fala com quem gere o serviço.</p>
+        </Message>
       ) : (
         <Message tone="good">O registo está completo e as assinaturas estão certas.</Message>
       )}
-      {entries.length > 0 ? <ol className="divide-y divide-line">{entries.map((entry) => <Entry key={entry.sequence} entry={entry} />)}</ol> : <Empty title="Ainda não há acessos">Ninguém pediu nem abriu os teus dados.</Empty>}
-      <p className="text-xs text-soft">«Exportou» é o que o navegador do administrador declara. O servidor só consegue provar que entregou os dados cifrados.</p>
+      {entries.length > 0 ? (
+        <ol className="divide-y divide-line">
+          {entries.map((entry) => (
+            <Entry key={entry.sequence} entry={entry} />
+          ))}
+        </ol>
+      ) : (
+        <Empty title="Ainda não há acessos">Ninguém pediu nem abriu os teus dados.</Empty>
+      )}
+      <p className="text-xs text-soft">
+        «Exportou» é o que o navegador do administrador declara. O servidor só consegue provar que
+        entregou os dados cifrados.
+      </p>
     </Section>
   );
 }
@@ -71,13 +88,22 @@ function Entries({ state }: { state: LogState }) {
 function Entry({ entry }: { entry: AuditEntry }) {
   const { read } = useServices();
   const me = useMe();
-  const members = useQuery({ ...read.members(entry.team_id), enabled: me.teams.some((team) => team.id === entry.team_id) });
+  const members = useQuery({
+    ...read.members(entry.team_id),
+    enabled: me.teams.some((team) => team.id === entry.team_id),
+  });
   const actor = members.data?.find((member) => member.user_id === entry.actor_id)?.alias;
-  const by = entry.actor_id && entry.actor_id !== entry.athlete_id ? `${actor ?? "Um administrador"}: ` : "";
+  const by =
+    entry.actor_id && entry.actor_id !== entry.athlete_id ? `${actor ?? "Um administrador"}: ` : "";
   return (
     <li className="space-y-0.5 py-3 text-sm">
-      <p className="font-medium text-ink first-letter:uppercase">{by}{ACTIONS[entry.action] ?? entry.action}</p>
-      <p className="text-soft">{formatMoment(entry.at)} · <RaceLink teamId={entry.team_id} raceId={entry.race_id} /></p>
+      <p className="font-medium text-ink first-letter:uppercase">
+        {by}
+        {ACTIONS[entry.action] ?? entry.action}
+      </p>
+      <p className="text-soft">
+        {formatMoment(entry.at)} · <RaceLink teamId={entry.team_id} raceId={entry.race_id} />
+      </p>
       <p className="text-xs text-soft">{entry.fields.map(fieldLabel).join(", ")}</p>
     </li>
   );

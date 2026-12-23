@@ -17,7 +17,10 @@ function secretOf(credential: Credential | null): PasskeySecret {
   if (!found || !first) {
     throw new Error("Esta chave de acesso não consegue abrir o cofre. Usa a frase-passe.");
   }
-  const bytes = first instanceof ArrayBuffer ? new Uint8Array(first) : new Uint8Array(first.buffer as ArrayBuffer);
+  const bytes =
+    first instanceof ArrayBuffer
+      ? new Uint8Array(first)
+      : new Uint8Array(first.buffer as ArrayBuffer);
   return { credentialId: toBase64(new Uint8Array(found.rawId)), prf: new Uint8Array(bytes) };
 }
 
@@ -41,13 +44,20 @@ export async function askPasskey(credentialId: string): Promise<PasskeySecret> {
 }
 
 /** Create a passkey for an account, and return its secret. */
-export async function createPasskey(user: { id: string; email: string; alias: string }): Promise<PasskeySecret> {
+export async function createPasskey(user: {
+  id: string;
+  email: string;
+  alias: string;
+}): Promise<PasskeySecret> {
   const created = (await navigator.credentials.create({
     publicKey: {
       challenge: random(32),
       rp: { name: "Skadi" },
       user: { id: utf8(user.id), name: user.email, displayName: user.alias },
-      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      pubKeyCredParams: [
+        { type: "public-key", alg: -7 },
+        { type: "public-key", alg: -257 },
+      ],
       authenticatorSelection: { residentKey: "preferred", userVerification: "required" },
       extensions: { prf: { eval: { first: SALT } } },
     },

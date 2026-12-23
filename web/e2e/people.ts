@@ -1,6 +1,12 @@
 /** What people do in more than one test, and the values that must never reach the server. */
 
-import { expect, type APIRequestContext, type Browser, type Locator, type Page } from "@playwright/test";
+import {
+  expect,
+  type APIRequestContext,
+  type Browser,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 const MAIL = process.env.MAIL_URL ?? "http://127.0.0.1:8025";
 export const PASSWORD = "tres palavras soltas";
@@ -23,12 +29,20 @@ interface Found {
 }
 
 /** Wait for a mail to an address, and return the address of the page that it links to. */
-export async function linkFor(request: APIRequestContext, email: string, page: string): Promise<string> {
+export async function linkFor(
+  request: APIRequestContext,
+  email: string,
+  page: string,
+): Promise<string> {
   let link = "";
   await expect(async () => {
-    const found = (await (await request.get(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`)).json()) as Found;
+    const found = (await (
+      await request.get(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`)
+    ).json()) as Found;
     for (const message of found.messages) {
-      const { Text } = (await (await request.get(`${MAIL}/api/v1/message/${message.ID}`)).json()) as { Text: string };
+      const { Text } = (await (
+        await request.get(`${MAIL}/api/v1/message/${message.ID}`)
+      ).json()) as { Text: string };
       link ||= new RegExp(`/${page}#\\S+`).exec(Text)?.[0] ?? "";
     }
     expect(link).not.toBe("");
@@ -36,8 +50,10 @@ export async function linkFor(request: APIRequestContext, email: string, page: s
   return link;
 }
 
-export const section = (page: Page, name: string): Locator => page.getByRole("region", { name, exact: true });
-export const press = (scope: Page | Locator, name: string | RegExp) => scope.getByRole("button", { name, exact: typeof name === "string" }).click();
+export const section = (page: Page, name: string): Locator =>
+  page.getByRole("region", { name, exact: true });
+export const press = (scope: Page | Locator, name: string | RegExp) =>
+  scope.getByRole("button", { name, exact: typeof name === "string" }).click();
 
 /** Open a page of its own, with nothing from another person. */
 export async function person(browser: Browser): Promise<Page> {
@@ -137,7 +153,9 @@ export async function join(page: Page, email: string, alias: string): Promise<vo
 
 /** Open a panel that starts closed on a phone. */
 export async function unfold(page: Page, title: string): Promise<void> {
-  const panel = page.locator("details").filter({ has: page.locator("summary", { hasText: title }) });
+  const panel = page
+    .locator("details")
+    .filter({ has: page.locator("summary", { hasText: title }) });
   if ((await panel.getAttribute("open")) === null) {
     await panel.locator("summary").click();
   }

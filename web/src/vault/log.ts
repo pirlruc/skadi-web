@@ -15,7 +15,9 @@ export interface LogState {
 export async function readLog(api: Api, copy: AuditCopy): Promise<LogState> {
   let state = copy;
   for (;;) {
-    const page = await ask(api.GET("/api/v1/me/audit", { params: { query: { after: state.sequence } } }));
+    const page = await ask(
+      api.GET("/api/v1/me/audit", { params: { query: { after: state.sequence } } }),
+    );
     const sameKey = copy.public_key === "" || copy.public_key === page.public_key;
     const head = sameKey ? await continues(state, page.items, page.public_key) : null;
     if (!head) {

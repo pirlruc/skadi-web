@@ -11,13 +11,23 @@ import { ids } from "./data.ts";
 export const PHRASE = "cinco palavras bem soltas";
 
 export const PROFILE: Profile = {
-  full_name: "Ana Exemplo da Silva", birth_date: "1990-02-28", gender: "F", nationality: "PT", id_document: "00000000 0 ZZ0",
-  tax_number: "123456789", phone: "+351900000000", emergency_contact: "Rui 900000001", shirt_size: "S",
+  full_name: "Ana Exemplo da Silva",
+  birth_date: "1990-02-28",
+  gender: "F",
+  nationality: "PT",
+  id_document: "00000000 0 ZZ0",
+  tax_number: "123456789",
+  phone: "+351900000000",
+  emergency_contact: "Rui 900000001",
+  shirt_size: "S",
 };
 
 /** Create a vault with data, and what the server holds of it. */
 export async function vaultOf(change: Partial<Content> = {}, userId: string = ids.ana) {
-  const open = await withContent(await createVault(userId, PHRASE), { profile: PROFILE, ...change });
+  const open = await withContent(await createVault(userId, PHRASE), {
+    profile: PROFILE,
+    ...change,
+  });
   return { open, server: serverVault(open) };
 }
 
@@ -34,11 +44,20 @@ export function serverVault(open: OpenVault, backup = true): Schemas["VaultView"
 }
 
 /** Create a team key with a copy for one admin. */
-export async function teamKeyFor(admin: { id: string; publicKey: string }, version = 1): Promise<{ pair: KeyPair; view: Schemas["KeyView"] }> {
+export async function teamKeyFor(
+  admin: { id: string; publicKey: string },
+  version = 1,
+): Promise<{ pair: KeyPair; view: Schemas["KeyView"] }> {
   const pair = await newKeyPair();
   const own_wrap = await giveTeamKey(pair.privateKey, admin, ids.team, version);
   return {
     pair,
-    view: { version, public_key: pair.publicKey, usable: true, own_wrap, admins: [{ user_id: admin.id, alias: "Ana", public_key: admin.publicKey, has_key: true }] },
+    view: {
+      version,
+      public_key: pair.publicKey,
+      usable: true,
+      own_wrap,
+      admins: [{ user_id: admin.id, alias: "Ana", public_key: admin.publicKey, has_key: true }],
+    },
   };
 }

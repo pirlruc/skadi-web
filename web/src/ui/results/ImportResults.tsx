@@ -21,9 +21,18 @@ export function ImportResults({ race }: { race: Race }) {
   const team = useTeam();
   const query = useQuery(read.wanted(team.id, race.id));
   return (
-    <Section title="Importar resultados" intro="A lista é lida neste dispositivo. Só as linhas da equipa e o número de pessoas que terminaram são enviados.">
+    <Section
+      title="Importar resultados"
+      intro="A lista é lida neste dispositivo. Só as linhas da equipa e o número de pessoas que terminaram são enviados."
+    >
       <Loaded query={query}>
-        {(wanted) => (wanted.length > 0 ? <Importer race={race} wanted={wanted} /> : <p className="text-sm text-soft">Ninguém da equipa está inscrito nesta prova.</p>)}
+        {(wanted) =>
+          wanted.length > 0 ? (
+            <Importer race={race} wanted={wanted} />
+          ) : (
+            <p className="text-sm text-soft">Ninguém da equipa está inscrito nesta prova.</p>
+          )
+        }
       </Loaded>
     </Section>
   );
@@ -34,23 +43,41 @@ function Importer({ race, wanted }: { race: Race; wanted: readonly Schemas["Want
   const team = useTeam();
   const [lines, setLines] = useState<Line[] | null>(null);
   const send = useAction(
-    (rows: Schemas["MatchedEntry"][]) => ask(api.POST("/api/v1/teams/{team_id}/races/{race_id}/results", { params: { path: { team_id: team.id, race_id: race.id } }, body: { rows } })),
+    (rows: Schemas["MatchedEntry"][]) =>
+      ask(
+        api.POST("/api/v1/teams/{team_id}/races/{race_id}/results", {
+          params: { path: { team_id: team.id, race_id: race.id } },
+          body: { rows },
+        }),
+      ),
     () => setLines(null),
   );
   if (!lines) {
     return (
       <>
-        {send.done ? <Message tone="good">Resultados guardados. Os atletas confirmam os que tinham dúvidas.</Message> : null}
-        <TableInput accept=".csv,.xlsx,.pdf,.json,.txt" formats="CSV, XLSX ou PDF com texto." onTable={(table) => setLines(readLines(table))} />
+        {send.done ? (
+          <Message tone="good">
+            Resultados guardados. Os atletas confirmam os que tinham dúvidas.
+          </Message>
+        ) : null}
+        <TableInput
+          accept=".csv,.xlsx,.pdf,.json,.txt"
+          formats="CSV, XLSX ou PDF com texto."
+          onTable={(table) => setLines(readLines(table))}
+        />
       </>
     );
   }
   return (
     <div className="space-y-4">
-      <p className="text-sm text-soft">A lista tem {count(lines.length, "linha com resultado", "linhas com resultado")}.</p>
+      <p className="text-sm text-soft">
+        A lista tem {count(lines.length, "linha com resultado", "linhas com resultado")}.
+      </p>
       <Review race={race} lines={lines} wanted={wanted} busy={send.busy} onSend={send.act} />
       <Failure text={send.error} />
-      <Action look="link" onClick={() => setLines(null)}>Ler outra lista</Action>
+      <Action look="link" onClick={() => setLines(null)}>
+        Ler outra lista
+      </Action>
     </div>
   );
 }
@@ -69,9 +96,14 @@ const OWN = "own";
 type Answer = "right" | "leave" | null;
 
 /** Return the distance of an athlete: the one of the list, or the one they signed up for. */
-function courseFor(match: Match, chosen: string, distances: NonNullable<Race["facts"]["distances"]>): Course | null {
+function courseFor(
+  match: Match,
+  chosen: string,
+  distances: NonNullable<Race["facts"]["distances"]>,
+): Course | null {
   const id = chosen === OWN ? match.wanted.distance_id : chosen;
-  const found = distances.find((item) => item.id === id) ?? (distances.length === 1 ? distances[0] : undefined);
+  const found =
+    distances.find((item) => item.id === id) ?? (distances.length === 1 ? distances[0] : undefined);
   return found ? courseOf(found) : null;
 }
 
@@ -80,14 +112,24 @@ function Review({ race, lines, wanted, busy, onSend }: ReviewProps) {
   const [distance, setDistance] = useState(OWN);
   const [answers, setAnswers] = useState<Readonly<Record<string, Answer>>>({});
   const matches = matchLines(lines, wanted);
-  const missing = wanted.filter((athlete) => !matches.some((match) => match.wanted.user_id === athlete.user_id));
+  const missing = wanted.filter(
+    (athlete) => !matches.some((match) => match.wanted.user_id === athlete.user_id),
+  );
   const send = (form: FormData) => {
     const km = numeric(form, "km");
     const typed = km ? { distance_name: "", distance_km: km, elevation_gain_m: null } : null;
     const rows = matches.flatMap((match) => {
       const answer = answers[match.wanted.user_id];
       const course = courseFor(match, distance, distances) ?? typed;
-      return course && answer !== "leave" ? [matchedEntry({ ...match, certain: match.certain || answer === "right" }, course, finishersOf(lines))] : [];
+      return course && answer !== "leave"
+        ? [
+            matchedEntry(
+              { ...match, certain: match.certain || answer === "right" },
+              course,
+              finishersOf(lines),
+            ),
+          ]
+        : [];
     });
     if (rows.length > 0) {
       onSend(rows);
@@ -97,26 +139,84 @@ function Review({ race, lines, wanted, busy, onSend }: ReviewProps) {
   return (
     <Form onSubmit={send} submit="Guardar resultados" busy={busy || matches.length === 0}>
       {distances.length > 1 ? (
-        <Select label="Esta lista é de" name="distance" value={distance} onChange={(event) => setDistance(event.target.value)} options={[[OWN, "Distância de cada inscrição"], ...distances.map((item) => [item.id, `${item.name} (${formatKm(item.distance_km)})`] as const)]} />
+        <Select
+          label="Esta lista é de"
+          name="distance"
+          value={distance}
+          onChange={(event) => setDistance(event.target.value)}
+          options={[
+            [OWN, "Distância de cada inscrição"],
+            ...distances.map(
+              (item) => [item.id, `${item.name} (${formatKm(item.distance_km)})`] as const,
+            ),
+          ]}
+        />
       ) : null}
-      {lost ? <Input label="Distância (km)" name="km" type="number" step="0.01" min="0.1" required help="Para os atletas sem distância na inscrição." /> : null}
+      {lost ? (
+        <Input
+          label="Distância (km)"
+          name="km"
+          type="number"
+          step="0.01"
+          min="0.1"
+          required
+          help="Para os atletas sem distância na inscrição."
+        />
+      ) : null}
       <ul className="divide-y divide-line">
         {matches.map((match) => (
-          <MatchRow key={match.wanted.user_id} match={match} answer={answers[match.wanted.user_id]} onAnswer={(answer) => setAnswers({ ...answers, [match.wanted.user_id]: answer })} />
+          <MatchRow
+            key={match.wanted.user_id}
+            match={match}
+            answer={answers[match.wanted.user_id]}
+            onAnswer={(answer) => setAnswers({ ...answers, [match.wanted.user_id]: answer })}
+          />
         ))}
       </ul>
-      {missing.length > 0 ? <Message tone="warn">Não encontrei: {missing.map((athlete) => athlete.alias).join(", ")}. Cada atleta pode escrever o seu resultado.</Message> : null}
+      {missing.length > 0 ? (
+        <Message tone="warn">
+          Não encontrei: {missing.map((athlete) => athlete.alias).join(", ")}. Cada atleta pode
+          escrever o seu resultado.
+        </Message>
+      ) : null}
     </Form>
   );
 }
 
-function MatchRow({ match: { wanted, line, certain }, answer, onAnswer }: { match: Match; answer: Answer | undefined; onAnswer: (answer: Answer) => void }) {
+function MatchRow({
+  match: { wanted, line, certain },
+  answer,
+  onAnswer,
+}: {
+  match: Match;
+  answer: Answer | undefined;
+  onAnswer: (answer: Answer) => void;
+}) {
   return (
     <li className="space-y-1 py-3 text-sm" aria-label={wanted.alias}>
       <p className="font-medium text-ink">{wanted.alias}</p>
-      <p className="text-soft">{[line.name.trim(), line.seconds ? formatTime(line.seconds) : OUTCOMES[line.outcome], line.overall ? `${line.overall}.º` : ""].filter(Boolean).join(" · ")}</p>
-      <Check label="Guardar este resultado" checked={answer !== "leave"} onChange={(event) => onAnswer(event.target.checked ? null : "leave")} />
-      {certain ? null : <Check label="Tenho a certeza de que é esta pessoa" help="Sem esta marca, o atleta tem de confirmar." checked={answer === "right"} onChange={(event) => onAnswer(event.target.checked ? "right" : null)} />}
+      <p className="text-soft">
+        {[
+          line.name.trim(),
+          line.seconds ? formatTime(line.seconds) : OUTCOMES[line.outcome],
+          line.overall ? `${line.overall}.º` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+      <Check
+        label="Guardar este resultado"
+        checked={answer !== "leave"}
+        onChange={(event) => onAnswer(event.target.checked ? null : "leave")}
+      />
+      {certain ? null : (
+        <Check
+          label="Tenho a certeza de que é esta pessoa"
+          help="Sem esta marca, o atleta tem de confirmar."
+          checked={answer === "right"}
+          onChange={(event) => onAnswer(event.target.checked ? "right" : null)}
+        />
+      )}
     </li>
   );
 }

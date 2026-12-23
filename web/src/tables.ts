@@ -40,6 +40,7 @@ function harmless(value: string): string {
 
 /** Write CSV that a Portuguese spreadsheet opens as a table. */
 export function writeCsv(table: Table): string {
-  const line = (row: string[]) => row.map((value) => `"${harmless(value).replaceAll('"', '""')}"`).join(";");
+  const line = (row: string[]) =>
+    row.map((value) => `"${harmless(value).replaceAll('"', '""')}"`).join(";");
   return `\uFEFF${table.map(line).join("\r\n")}\r\n`;
 }

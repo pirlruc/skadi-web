@@ -3,7 +3,14 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import type { Schemas } from "../../api/client.ts";
-import { formatCents, formatDay, formatKm, formatMetres, formatNumber, formatTime } from "../../format.ts";
+import {
+  formatCents,
+  formatDay,
+  formatKm,
+  formatMetres,
+  formatNumber,
+  formatTime,
+} from "../../format.ts";
 import { groupBy } from "../../group.ts";
 import { count, ROAD_DISTANCES } from "../../labels.ts";
 import { useServices } from "../context.tsx";
@@ -38,8 +45,15 @@ export function StatisticsPage() {
                 <Select
                   label="Período"
                   value={year}
-                  onChange={(event) => setSearch(event.target.value === ALWAYS ? {} : { ano: event.target.value }, { replace: true })}
-                  options={[[ALWAYS, "Desde sempre"], ...years.map((item) => [String(item.year), String(item.year)] as const)]}
+                  onChange={(event) =>
+                    setSearch(event.target.value === ALWAYS ? {} : { ano: event.target.value }, {
+                      replace: true,
+                    })
+                  }
+                  options={[
+                    [ALWAYS, "Desde sempre"],
+                    ...years.map((item) => [String(item.year), String(item.year)] as const),
+                  ]}
                 />
               </div>
               <Tiles athletes={athletes} />
@@ -60,7 +74,8 @@ export function StatisticsPage() {
 }
 
 const podiums = (row: Athlete) => row.overall_podiums + row.gender_podiums + row.category_podiums;
-const sum = (rows: readonly Athlete[], read: (row: Athlete) => number) => rows.reduce((total, row) => total + read(row), 0);
+const sum = (rows: readonly Athlete[], read: (row: Athlete) => number) =>
+  rows.reduce((total, row) => total + read(row), 0);
 
 function Tiles({ athletes }: { athletes: readonly Athlete[] }) {
   const tiles = [
@@ -90,13 +105,37 @@ const MEASURES = [
 
 function Leaders({ athletes }: { athletes: readonly Athlete[] }) {
   const [chosen, setChosen] = useState<(typeof MEASURES)[number]>(MEASURES[0]);
-  const rows = athletes.map((row) => ({ key: row.user_id, name: row.alias, value: chosen.read(row), text: chosen.show(chosen.read(row)) }));
+  const rows = athletes.map((row) => ({
+    key: row.user_id,
+    name: row.alias,
+    value: chosen.read(row),
+    text: chosen.show(chosen.read(row)),
+  }));
   return (
     <Section title="Por atleta">
       <div role="group" aria-label="O que comparar" className="flex flex-wrap gap-2">
-        {MEASURES.map((item) => <button key={item.key} type="button" aria-pressed={item === chosen} onClick={() => setChosen(item)} className={choiceClass(item === chosen)}>{item.label}</button>)}
+        {MEASURES.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            aria-pressed={item === chosen}
+            onClick={() => setChosen(item)}
+            className={choiceClass(item === chosen)}
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
-      {rows.length > 0 ? <Bars caption={chosen.label} nameLabel="Atleta" valueLabel={chosen.label} rows={rows.sort((a, b) => b.value - a.value)} /> : <p className="text-sm text-soft">Sem resultados neste período.</p>}
+      {rows.length > 0 ? (
+        <Bars
+          caption={chosen.label}
+          nameLabel="Atleta"
+          valueLabel={chosen.label}
+          rows={rows.sort((a, b) => b.value - a.value)}
+        />
+      ) : (
+        <p className="text-sm text-soft">Sem resultados neste período.</p>
+      )}
     </Section>
   );
 }
@@ -118,8 +157,18 @@ function Bests({ bests }: { bests: readonly Best[] }) {
               <ol className="divide-y divide-line text-sm">
                 {rows.map((best) => (
                   <li key={best.user_id} className="flex items-baseline justify-between gap-3 py-2">
-                    <span className="min-w-0 text-ink">{best.alias}<Link to={`/equipas/${teamId}/provas/${best.race_id}`} className="block truncate text-xs text-soft underline-offset-4 hover:underline">{best.race_name}, {formatDay(best.day)}</Link></span>
-                    <span className="font-semibold text-ink tabular-nums">{formatTime(best.seconds)}</span>
+                    <span className="min-w-0 text-ink">
+                      {best.alias}
+                      <Link
+                        to={`/equipas/${teamId}/provas/${best.race_id}`}
+                        className="block truncate text-xs text-soft underline-offset-4 hover:underline"
+                      >
+                        {best.race_name}, {formatDay(best.day)}
+                      </Link>
+                    </span>
+                    <span className="font-semibold text-ink tabular-nums">
+                      {formatTime(best.seconds)}
+                    </span>
                   </li>
                 ))}
               </ol>
@@ -133,7 +182,11 @@ function Bests({ bests }: { bests: readonly Best[] }) {
 
 function Years({ years }: { years: readonly Year[] }) {
   const charts = [
-    { caption: "Provas", read: (row: Year) => row.races, show: (value: number) => count(value, "prova", "provas") },
+    {
+      caption: "Provas",
+      read: (row: Year) => row.races,
+      show: (value: number) => count(value, "prova", "provas"),
+    },
     { caption: "Participações", read: (row: Year) => row.starts, show: formatNumber },
     { caption: "Gasto da equipa", read: (row: Year) => row.team_cents, show: formatCents },
   ].filter((chart) => years.some((row) => chart.read(row) !== null));
@@ -141,7 +194,18 @@ function Years({ years }: { years: readonly Year[] }) {
     <Section title="Ano a ano">
       <div className="grid gap-6 md:grid-cols-3">
         {charts.map(({ caption, read, show }) => (
-          <Bars key={caption} caption={caption} nameLabel="Ano" valueLabel={caption} rows={years.map((row) => ({ key: String(row.year), name: String(row.year), value: read(row) ?? 0, text: show(read(row) ?? 0) }))} />
+          <Bars
+            key={caption}
+            caption={caption}
+            nameLabel="Ano"
+            valueLabel={caption}
+            rows={years.map((row) => ({
+              key: String(row.year),
+              name: String(row.year),
+              value: read(row) ?? 0,
+              text: show(read(row) ?? 0),
+            }))}
+          />
         ))}
       </div>
     </Section>

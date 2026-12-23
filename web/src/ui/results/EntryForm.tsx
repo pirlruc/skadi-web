@@ -17,12 +17,33 @@ type Distances = NonNullable<Race["facts"]["distances"]>;
 function CourseFields({ distances, own }: { distances: Distances; own?: Result }) {
   if (distances.length > 0) {
     const chosen = distances.find((item) => item.distance_km === own?.distance_km) ?? distances[0];
-    return <Select label="Distância" name="distance" defaultValue={chosen?.id} options={distances.map((item) => [item.id, `${item.name} (${formatKm(item.distance_km)})`])} />;
+    return (
+      <Select
+        label="Distância"
+        name="distance"
+        defaultValue={chosen?.id}
+        options={distances.map((item) => [item.id, `${item.name} (${formatKm(item.distance_km)})`])}
+      />
+    );
   }
   return (
     <>
-      <Input label="Distância (km)" name="km" type="number" step="0.01" min="0.1" required defaultValue={own?.distance_km} />
-      <Input label="Desnível positivo (m)" name="gain" type="number" min="0" defaultValue={own?.elevation_gain_m ?? ""} />
+      <Input
+        label="Distância (km)"
+        name="km"
+        type="number"
+        step="0.01"
+        min="0.1"
+        required
+        defaultValue={own?.distance_km}
+      />
+      <Input
+        label="Desnível positivo (m)"
+        name="gain"
+        type="number"
+        min="0"
+        defaultValue={own?.elevation_gain_m ?? ""}
+      />
     </>
   );
 }
@@ -30,7 +51,13 @@ function CourseFields({ distances, own }: { distances: Distances; own?: Result }
 /** Read the distance that the form says. */
 function readCourse(form: FormData, distances: Distances): Course {
   const chosen = distances.find((item) => item.id === value(form, "distance"));
-  return chosen ? courseOf(chosen) : { distance_name: "", distance_km: numeric(form, "km") ?? 0, elevation_gain_m: numeric(form, "gain") };
+  return chosen
+    ? courseOf(chosen)
+    : {
+        distance_name: "",
+        distance_km: numeric(form, "km") ?? 0,
+        elevation_gain_m: numeric(form, "gain"),
+      };
 }
 
 function readEntry(form: FormData, distances: Distances): Schemas["Entry"] {
@@ -47,7 +74,12 @@ function readEntry(form: FormData, distances: Distances): Schemas["Entry"] {
   };
 }
 
-const RANKS = [["overall_rank", "Lugar na geral"], ["gender_rank", "Lugar no género"], ["category_rank", "Lugar no escalão"], ["finishers", "Quantos terminaram"]] as const;
+const RANKS = [
+  ["overall_rank", "Lugar na geral"],
+  ["gender_rank", "Lugar no género"],
+  ["category_rank", "Lugar no escalão"],
+  ["finishers", "Quantos terminaram"],
+] as const;
 
 /** Write down the own result. */
 export function EntryForm({ race, own }: { race: Race; own?: Result }) {
@@ -56,14 +88,31 @@ export function EntryForm({ race, own }: { race: Race; own?: Result }) {
   const distances = race.facts.distances ?? [];
   const [outcome, setOutcome] = useState(own?.outcome ?? "finished");
   const save = useAction(async (form: FormData) =>
-    ask(api.PUT("/api/v1/teams/{team_id}/races/{race_id}/results/me", { params: { path: { team_id: team.id, race_id: race.id } }, body: readEntry(form, distances) })),
+    ask(
+      api.PUT("/api/v1/teams/{team_id}/races/{race_id}/results/me", {
+        params: { path: { team_id: team.id, race_id: race.id } },
+        body: readEntry(form, distances),
+      }),
+    ),
   );
   return (
     <Section title={own ? "Corrigir o meu resultado" : "O meu resultado"}>
-      <Form onSubmit={save.act} submit="Guardar resultado" look="quiet" busy={save.busy} error={save.error}>
+      <Form
+        onSubmit={save.act}
+        submit="Guardar resultado"
+        look="quiet"
+        busy={save.busy}
+        error={save.error}
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <CourseFields distances={distances} own={own} />
-          <Select label="Como correu" name="outcome" value={outcome} onChange={(event) => setOutcome(event.target.value)} options={options(OUTCOMES)} />
+          <Select
+            label="Como correu"
+            name="outcome"
+            value={outcome}
+            onChange={(event) => setOutcome(event.target.value)}
+            options={options(OUTCOMES)}
+          />
           {outcome === "finished" ? <FinishFields own={own} /> : null}
         </div>
       </Form>
@@ -74,8 +123,23 @@ export function EntryForm({ race, own }: { race: Race; own?: Result }) {
 function FinishFields({ own }: { own?: Result }) {
   return (
     <>
-      <Input label="Tempo" name="time" required placeholder="1:23:45" defaultValue={own?.seconds ? formatTime(own.seconds) : ""} />
-      {RANKS.map(([name, label]) => <Input key={name} label={label} name={name} type="number" min="1" defaultValue={own?.[name] ?? ""} />)}
+      <Input
+        label="Tempo"
+        name="time"
+        required
+        placeholder="1:23:45"
+        defaultValue={own?.seconds ? formatTime(own.seconds) : ""}
+      />
+      {RANKS.map(([name, label]) => (
+        <Input
+          key={name}
+          label={label}
+          name={name}
+          type="number"
+          min="1"
+          defaultValue={own?.[name] ?? ""}
+        />
+      ))}
       <Input label="Escalão" name="category" maxLength={40} defaultValue={own?.category} />
     </>
   );

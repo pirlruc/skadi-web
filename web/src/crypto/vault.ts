@@ -3,7 +3,18 @@
 import { argon2id } from "hash-wasm";
 
 import type { components } from "../api/schema.d.ts";
-import { canonical, context, fromBase64, prefix, random, text, toBase64, utf8, type Bytes, type Json } from "./bytes.ts";
+import {
+  canonical,
+  context,
+  fromBase64,
+  prefix,
+  random,
+  text,
+  toBase64,
+  utf8,
+  type Bytes,
+  type Json,
+} from "./bytes.ts";
 import { hkdf, hmac, lock, unlock } from "./primitives.ts";
 
 type Schemas = components["schemas"];
@@ -19,7 +30,11 @@ const PASSES = 3;
 
 /** Derive the key that wraps the vault key. */
 export async function wrappingKey(passphrase: string, kdf: VaultDocument["kdf"]): Promise<Bytes> {
-  const enough = kdf.memory_kib >= MEMORY_KIB && kdf.memory_kib <= 1_048_576 && kdf.passes >= PASSES && kdf.passes <= 10;
+  const enough =
+    kdf.memory_kib >= MEMORY_KIB &&
+    kdf.memory_kib <= 1_048_576 &&
+    kdf.passes >= PASSES &&
+    kdf.passes <= 10;
   if (kdf.name !== "argon2id" || !enough) {
     throw new Error("these derivation parameters are not allowed");
   }
@@ -73,7 +88,10 @@ export async function passphraseWrap(
 ): Promise<{ kdf: VaultDocument["kdf"]; wrap: Wrap }> {
   const salt = toBase64(random(16));
   const kdf = { name: "argon2id", memory_kib: MEMORY_KIB, passes: PASSES, lanes: 1, salt } as const;
-  return { kdf, wrap: await wrapKey(userId, "passphrase", await wrappingKey(passphrase, kdf), vaultKey) };
+  return {
+    kdf,
+    wrap: await wrapKey(userId, "passphrase", await wrappingKey(passphrase, kdf), vaultKey),
+  };
 }
 
 /** Encrypt the content of a vault for one revision. */
@@ -82,7 +100,11 @@ export async function sealContent(
   vaultKey: Bytes,
   content: Json,
 ): Promise<VaultDocument> {
-  const locked = await lock(vaultKey, utf8(canonical(content)), contentContext(head.user_id, head.revision));
+  const locked = await lock(
+    vaultKey,
+    utf8(canonical(content)),
+    contentContext(head.user_id, head.revision),
+  );
   return { format: "skadi/vault", version: 1, ...head, ...locked };
 }
 
@@ -91,7 +113,11 @@ export async function openContent(document: VaultDocument, vaultKey: Bytes): Pro
   if (document.format !== "skadi/vault" || document.version !== 1) {
     throw new Error("unknown version of a vault");
   }
-  const opened = await unlock(vaultKey, document, contentContext(document.user_id, document.revision));
+  const opened = await unlock(
+    vaultKey,
+    document,
+    contentContext(document.user_id, document.revision),
+  );
   return JSON.parse(text(opened)) as unknown;
 }
 

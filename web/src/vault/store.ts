@@ -27,7 +27,9 @@ function database() {
   });
 }
 
-async function withDatabase<T>(work: (db: Awaited<ReturnType<typeof database>>) => Promise<T>): Promise<T> {
+async function withDatabase<T>(
+  work: (db: Awaited<ReturnType<typeof database>>) => Promise<T>,
+): Promise<T> {
   const db = await database();
   try {
     return await work(db);

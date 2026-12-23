@@ -10,21 +10,28 @@ import { buttonClass, PANEL, TONES } from "./styles.ts";
 export function Loading() {
   return (
     <p role="status" className="flex items-center justify-center gap-2 p-10 text-sm text-soft">
-      <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />
-      A carregar…
+      <LoaderCircle aria-hidden="true" className="size-5 animate-spin" />A carregar…
     </p>
   );
 }
 
 /** Show the data of a read, or why it is missing. Old data stays while new data loads. */
-export function Loaded<T>({ query, children }: { query: UseQueryResult<T, Error>; children: (data: T) => ReactNode }) {
+export function Loaded<T>({
+  query,
+  children,
+}: {
+  query: UseQueryResult<T, Error>;
+  children: (data: T) => ReactNode;
+}) {
   if (query.data !== undefined) {
     return <>{children(query.data)}</>;
   }
   if (query.error) {
     return (
       <div className={`${PANEL} space-y-3 p-6 text-center`}>
-        <p role="alert" className="text-sm text-ink">{query.error.message}</p>
+        <p role="alert" className="text-sm text-ink">
+          {query.error.message}
+        </p>
         <button type="button" className={buttonClass("quiet")} onClick={() => void query.refetch()}>
           Tentar outra vez
         </button>
@@ -47,10 +54,19 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 const ICONS = { info: Info, warn: TriangleAlert, bad: CircleAlert, good: Info } as const;
 
 /** A short message inside a page. */
-export function Message({ tone = "info", children }: { tone?: keyof typeof ICONS; children: ReactNode }) {
+export function Message({
+  tone = "info",
+  children,
+}: {
+  tone?: keyof typeof ICONS;
+  children: ReactNode;
+}) {
   const Icon = ICONS[tone];
   return (
-    <div role={tone === "bad" ? "alert" : "status"} className={`flex gap-2.5 rounded-lg px-3.5 py-3 text-sm ${TONES[tone]}`}>
+    <div
+      role={tone === "bad" ? "alert" : "status"}
+      className={`flex gap-2.5 rounded-lg px-3.5 py-3 text-sm ${TONES[tone]}`}
+    >
       <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <div className="min-w-0 space-y-1 break-words">{children}</div>
     </div>

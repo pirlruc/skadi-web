@@ -12,7 +12,11 @@ export type Course = Pick<Entry, "distance_name" | "distance_km" | "elevation_ga
 
 /** Describe a distance of the race. */
 export function courseOf(distance: Distance): Course {
-  return { distance_name: distance.name, distance_km: distance.distance_km, elevation_gain_m: distance.elevation_gain_m ?? null };
+  return {
+    distance_name: distance.name,
+    distance_km: distance.distance_km,
+    elevation_gain_m: distance.elevation_gain_m ?? null,
+  };
 }
 
 /** Read a time, and say so when it makes no sense. */
@@ -28,11 +32,28 @@ export function readTime(text: string, outcome: string): number | null {
 }
 
 function positions(line: Line): Partial<Entry> {
-  return { overall_rank: line.overall, gender_rank: line.gender, category_rank: line.inCategory, category: line.category.slice(0, 40) };
+  return {
+    overall_rank: line.overall,
+    gender_rank: line.gender,
+    category_rank: line.inCategory,
+    category: line.category.slice(0, 40),
+  };
 }
 
 /** Build the row of one athlete. */
-export function matchedEntry(match: Match, course: Course, finishers: number | null): Schemas["MatchedEntry"] {
+export function matchedEntry(
+  match: Match,
+  course: Course,
+  finishers: number | null,
+): Schemas["MatchedEntry"] {
   const { line, wanted, certain } = match;
-  return { ...course, ...positions(line), outcome: line.outcome, seconds: line.seconds, finishers, user_id: wanted.user_id, confirmed: certain };
+  return {
+    ...course,
+    ...positions(line),
+    outcome: line.outcome,
+    seconds: line.seconds,
+    finishers,
+    user_id: wanted.user_id,
+    confirmed: certain,
+  };
 }

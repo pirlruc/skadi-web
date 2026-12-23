@@ -34,7 +34,12 @@ export function App({ api, client }: { api: Api; client: QueryClient }) {
   return (
     <QueryClientProvider client={client}>
       <ServicesProvider api={api}>
-        <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3">Saltar para o conteúdo</a>
+        <a
+          href="#content"
+          className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3"
+        >
+          Saltar para o conteúdo
+        </a>
         <Routes>
           <Route element={<OpenFrame />}>
             <Route path="/entrar" element={<SignIn />} />
@@ -45,7 +50,13 @@ export function App({ api, client }: { api: Api; client: QueryClient }) {
             <Route path="/convite" element={<Invitation />} />
           </Route>
           <Route element={<SignedIn />}>
-            <Route element={<VaultProvider><Outlet /></VaultProvider>}>
+            <Route
+              element={
+                <VaultProvider>
+                  <Outlet />
+                </VaultProvider>
+              }
+            >
               <Route element={<Frame />}>
                 <Route path="/" element={<Home />} />
                 <Route path="/conta" element={<Account />} />

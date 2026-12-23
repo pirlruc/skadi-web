@@ -37,7 +37,9 @@ export function RacePage() {
   const season = useQuery(read.seasonRace(team.id, raceId));
   return (
     <Loaded query={race}>
-      {(found) => <Loaded query={season}>{(entry) => <RaceContent race={found} entry={entry} />}</Loaded>}
+      {(found) => (
+        <Loaded query={season}>{(entry) => <RaceContent race={found} entry={entry} />}</Loaded>
+      )}
     </Loaded>
   );
 }
@@ -65,8 +67,12 @@ function RaceContent({ race, entry }: { race: Race; entry: Schemas["SeasonRace"]
 }
 
 const DOCUMENTS = [
-  ["registration_url", "Inscrições"], ["official_url", "Página da prova"], ["regulamento_url", "Regulamento"],
-  ["guia_do_atleta_url", "Guia do atleta"], ["results_url", "Resultados"], ["news_url", "Notícias"],
+  ["registration_url", "Inscrições"],
+  ["official_url", "Página da prova"],
+  ["regulamento_url", "Regulamento"],
+  ["guia_do_atleta_url", "Guia do atleta"],
+  ["results_url", "Resultados"],
+  ["news_url", "Notícias"],
 ] as const;
 
 function Head({ race: { facts, withdrawn } }: { race: Race }) {
@@ -79,17 +85,36 @@ function Head({ race: { facts, withdrawn } }: { race: Race }) {
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge tone={raceTone(facts.event_type)}>{raceType(facts.event_type)}</Badge>
         <RaceState status={facts.status} />
-        {(facts.certifications ?? []).map((code) => <Badge key={code}>{reputation(code)}</Badge>)}
+        {(facts.certifications ?? []).map((code) => (
+          <Badge key={code}>{reputation(code)}</Badge>
+        ))}
       </div>
       <p className="font-medium text-ink tabular-nums">
-        {formatRaceDay(facts.start_date)}{facts.start_time ? `, ${facts.start_time.slice(0, 5)}` : ""}
-        <span className="block font-normal text-soft">{[facts.municipality, facts.district].filter(Boolean).join(", ") || "Local por anunciar"}</span>
+        {formatRaceDay(facts.start_date)}
+        {facts.start_time ? `, ${facts.start_time.slice(0, 5)}` : ""}
+        <span className="block font-normal text-soft">
+          {[facts.municipality, facts.district].filter(Boolean).join(", ") || "Local por anunciar"}
+        </span>
       </p>
-      {withdrawn ? <Message tone="warn">Esta prova já não está no calendário nacional. Confirma com o organizador.</Message> : null}
+      {withdrawn ? (
+        <Message tone="warn">
+          Esta prova já não está no calendário nacional. Confirma com o organizador.
+        </Message>
+      ) : null}
       {links.length > 0 ? (
         <ul className="flex flex-wrap gap-2">
           {links.map(({ href, label }) => (
-            <li key={label}><a href={href} target="_blank" rel="noopener noreferrer" className={buttonClass("quiet")}>{label}<ExternalLink aria-hidden="true" className="size-4" /></a></li>
+            <li key={label}>
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClass("quiet")}
+              >
+                {label}
+                <ExternalLink aria-hidden="true" className="size-4" />
+              </a>
+            </li>
           ))}
         </ul>
       ) : null}
@@ -102,9 +127,21 @@ function TeamLinks({ race, chosen, past }: { race: Race; chosen: boolean; past: 
   const here = `/equipas/${team.id}/provas/${race.id}`;
   return (
     <div className="flex flex-wrap gap-2 empty:hidden">
-      {chosen && team.admin ? <Link to={`${here}/inscricoes`} className={buttonClass("quiet")}>Gerir inscrições</Link> : null}
-      {past ? <Link to={`${here}/resultados`} className={buttonClass("quiet")}>Resultados da equipa</Link> : null}
-      {race.custom && team.admin ? <Link to={`${here}/editar`} className={buttonClass("quiet")}>Editar prova</Link> : null}
+      {chosen && team.admin ? (
+        <Link to={`${here}/inscricoes`} className={buttonClass("quiet")}>
+          Gerir inscrições
+        </Link>
+      ) : null}
+      {past ? (
+        <Link to={`${here}/resultados`} className={buttonClass("quiet")}>
+          Resultados da equipa
+        </Link>
+      ) : null}
+      {race.custom && team.admin ? (
+        <Link to={`${here}/editar`} className={buttonClass("quiet")}>
+          Editar prova
+        </Link>
+      ) : null}
     </div>
   );
 }
@@ -119,14 +156,43 @@ function Prices({ race: { facts } }: { race: Race }) {
     <Section title="Preços">
       <Wide label="Tabela de preços">
         <table className="w-full text-left text-sm">
-          <thead className="text-xs text-soft"><tr><th scope="col" className="py-1 pr-3 font-medium">Fase</th><th scope="col" className="py-1 pr-3 font-medium">Até</th><th scope="col" className="py-1 pr-3 text-right font-medium">Preço</th><th scope="col" className="py-1 text-right font-medium">Federados</th></tr></thead>
+          <thead className="text-xs text-soft">
+            <tr>
+              <th scope="col" className="py-1 pr-3 font-medium">
+                Fase
+              </th>
+              <th scope="col" className="py-1 pr-3 font-medium">
+                Até
+              </th>
+              <th scope="col" className="py-1 pr-3 text-right font-medium">
+                Preço
+              </th>
+              <th scope="col" className="py-1 text-right font-medium">
+                Federados
+              </th>
+            </tr>
+          </thead>
           <tbody className="divide-y divide-line">
             {windows.map((row) => (
               <tr key={row.id} className="tabular-nums">
-                <td className="py-2 pr-3 text-ink">{row.phase_name || "Inscrição"}<span className="block text-xs text-soft">{names.get(row.race_distance_id ?? "") ?? ""}</span></td>
+                <td className="py-2 pr-3 text-ink">
+                  {row.phase_name || "Inscrição"}
+                  <span className="block text-xs text-soft">
+                    {names.get(row.race_distance_id ?? "") ?? ""}
+                  </span>
+                </td>
                 <td className="py-2 pr-3 text-soft">{formatMoment(row.closes_at)}</td>
-                <td className="py-2 pr-3 text-right font-medium text-ink">{formatCents(Math.round(Number(row.price_eur) * 100))}{row.insurance_cents ? <span className="block text-xs font-normal text-soft">+ {formatCents(row.insurance_cents)} seguro</span> : null}</td>
-                <td className="py-2 text-right text-ink">{formatCents(row.federated_price_cents)}</td>
+                <td className="py-2 pr-3 text-right font-medium text-ink">
+                  {formatCents(Math.round(Number(row.price_eur) * 100))}
+                  {row.insurance_cents ? (
+                    <span className="block text-xs font-normal text-soft">
+                      + {formatCents(row.insurance_cents)} seguro
+                    </span>
+                  ) : null}
+                </td>
+                <td className="py-2 text-right text-ink">
+                  {formatCents(row.federated_price_cents)}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -171,7 +237,12 @@ function News({ raceId }: { raceId: string }) {
   return query.data && query.data.length > 0 ? (
     <Section title="Novidades">
       <ul className="space-y-1.5 text-sm">
-        {query.data.map((change) => <li key={`${change.kind}${change.detected_at}`} className="text-ink">{changeName(change.kind)} <span className="text-soft">· {formatMoment(change.detected_at)}</span></li>)}
+        {query.data.map((change) => (
+          <li key={`${change.kind}${change.detected_at}`} className="text-ink">
+            {changeName(change.kind)}{" "}
+            <span className="text-soft">· {formatMoment(change.detected_at)}</span>
+          </li>
+        ))}
       </ul>
     </Section>
   ) : null;

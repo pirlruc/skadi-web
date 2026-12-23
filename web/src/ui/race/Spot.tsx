@@ -31,9 +31,23 @@ export function Spot({ facts }: { facts: Schemas["RaceView"]["facts"] }) {
   }
   const route = safeHref(`https://www.openstreetmap.org/directions?to=${latitude}%2C${longitude}`)!;
   return (
-    <Section title="Local" intro={exact ? "O ponto marca a partida." : "O círculo marca o concelho. O organizador ainda não disse onde é a partida."}>
-      <div ref={element} role="application" aria-label={`Mapa de ${name}`} className="isolate h-72 w-full overflow-hidden rounded-lg border border-line" />
-      <a href={route} target="_blank" rel="noopener noreferrer" className={buttonClass("link")}>Como chegar</a>
+    <Section
+      title="Local"
+      intro={
+        exact
+          ? "O ponto marca a partida."
+          : "O círculo marca o concelho. O organizador ainda não disse onde é a partida."
+      }
+    >
+      <div
+        ref={element}
+        role="application"
+        aria-label={`Mapa de ${name}`}
+        className="isolate h-72 w-full overflow-hidden rounded-lg border border-line"
+      />
+      <a href={route} target="_blank" rel="noopener noreferrer" className={buttonClass("link")}>
+        Como chegar
+      </a>
     </Section>
   );
 }

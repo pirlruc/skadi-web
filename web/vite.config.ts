@@ -14,10 +14,16 @@ function serviceWorker(): Plugin {
     apply: "build",
     generateBundle(_options, bundle) {
       const items = Object.values(bundle);
-      const needed = items.filter((item) => (item.type === "chunk" ? item.isEntry : item.fileName.endsWith(".css")));
+      const needed = items.filter((item) =>
+        item.type === "chunk" ? item.isEntry : item.fileName.endsWith(".css"),
+      );
       const files = [...PUBLIC, ...needed.map((item) => `/${item.fileName}`)];
       const source = readFileSync("pwa/sw.js", "utf8");
-      const version = createHash("sha256").update(source).update(Object.keys(bundle).sort().join()).digest("hex").slice(0, 12);
+      const version = createHash("sha256")
+        .update(source)
+        .update(Object.keys(bundle).sort().join())
+        .digest("hex")
+        .slice(0, 12);
       const head = `const VERSION = ${JSON.stringify(version)};\nconst FILES = ${JSON.stringify(files)};\n`;
       this.emitFile({ type: "asset", fileName: "sw.js", source: head + source });
     },

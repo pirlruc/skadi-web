@@ -5,7 +5,12 @@
   "coverageAnalysis": "off",
   "concurrency": 5,
   "timeoutMS": 60000,
-  "mutate": ["src/crypto/*.ts", "src/vault/{share,content,fields,log}.ts", "src/{pricing,ranking,tables,resultList,names,enrollments}.ts", "!src/**/*.test.ts"],
+  "mutate": [
+    "src/crypto/*.ts",
+    "src/vault/{share,content,fields,log}.ts",
+    "src/{pricing,ranking,tables,resultList,names,enrollments}.ts",
+    "!src/**/*.test.ts"
+  ],
   "reporters": ["json", "clear-text"],
   "thresholds": { "high": 90, "low": 80, "break": 70 },
   "jsonReporter": { "fileName": "reports/mutation/mutation.json" }

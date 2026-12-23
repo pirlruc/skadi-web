@@ -20,7 +20,12 @@ export function SignIn() {
   const { state } = useLocation();
   const cache = useQueryClient();
   const login = useAction(
-    (form: FormData) => ask(api.POST("/api/v1/auth/login", { body: { email: value(form, "email"), password: String(form.get("password")) } })),
+    (form: FormData) =>
+      ask(
+        api.POST("/api/v1/auth/login", {
+          body: { email: value(form, "email"), password: String(form.get("password")) },
+        }),
+      ),
     () => {
       // Nothing that another account read may stay.
       cache.clear();
@@ -29,12 +34,31 @@ export function SignIn() {
   );
   return (
     <Page title="Entrar" width="narrow">
-      <Form onSubmit={login.act} submit="Entrar" busy={login.busy} error={login.error} extra={<Link to="/recuperar" className={buttonClass("link")}>Esqueci-me da palavra-passe</Link>}>
+      <Form
+        onSubmit={login.act}
+        submit="Entrar"
+        busy={login.busy}
+        error={login.error}
+        extra={
+          <Link to="/recuperar" className={buttonClass("link")}>
+            Esqueci-me da palavra-passe
+          </Link>
+        }
+      >
         <Input label="E-mail" name="email" type="email" autoComplete="username" required />
-        <Input label="Palavra-passe" name="password" type="password" autoComplete="current-password" required />
+        <Input
+          label="Palavra-passe"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+        />
       </Form>
       <p className="text-sm text-soft">
-        Ainda não tens conta? <Link to="/criar-conta" className={buttonClass("link")}>Criar conta</Link>
+        Ainda não tens conta?{" "}
+        <Link to="/criar-conta" className={buttonClass("link")}>
+          Criar conta
+        </Link>
       </p>
     </Page>
   );

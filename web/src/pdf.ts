@@ -46,7 +46,10 @@ export function layOut(pieces: readonly Piece[]): Table {
 /** Read every page. */
 export async function readPdf(data: ArrayBuffer): Promise<Table> {
   const { getDocument, GlobalWorkerOptions } = await import("pdfjs-dist");
-  GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).href;
+  GlobalWorkerOptions.workerSrc = new URL(
+    "pdfjs-dist/build/pdf.worker.min.mjs",
+    import.meta.url,
+  ).href;
   const task = getDocument({ data: new Uint8Array(data) });
   try {
     const document = await task.promise;
@@ -54,7 +57,16 @@ export async function readPdf(data: ArrayBuffer): Promise<Table> {
     for (let number = 1; number <= document.numPages; number += 1) {
       const { items } = await (await document.getPage(number)).getTextContent();
       const pieces = items.flatMap((item) =>
-        "str" in item ? [{ text: item.str, x: Number(item.transform[4]), y: Number(item.transform[5]), width: item.width }] : [],
+        "str" in item
+          ? [
+              {
+                text: item.str,
+                x: Number(item.transform[4]),
+                y: Number(item.transform[5]),
+                width: item.width,
+              },
+            ]
+          : [],
       );
       table.push(...layOut(pieces));
     }

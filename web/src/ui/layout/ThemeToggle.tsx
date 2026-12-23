@@ -20,7 +20,13 @@ export function ThemeToggle() {
     setTheme(next);
   };
   return (
-    <button type="button" onClick={change} aria-label={`${label}. Mudar de tema`} title={label} className="inline-flex size-11 items-center justify-center rounded-lg text-soft hover:bg-strong hover:text-ink">
+    <button
+      type="button"
+      onClick={change}
+      aria-label={`${label}. Mudar de tema`}
+      title={label}
+      className="inline-flex size-11 items-center justify-center rounded-lg text-soft hover:bg-strong hover:text-ink"
+    >
       <Icon aria-hidden="true" className="size-5" />
     </button>
   );

@@ -29,7 +29,12 @@ async function aesKey(raw: Bytes): Promise<CryptoKey> {
 }
 
 /** Encrypt with AES-256-GCM and a new nonce. Tests pass a known nonce. */
-export async function lock(key: Bytes, plaintext: Bytes, bound: Bytes, iv: Bytes = random(12)): Promise<Locked> {
+export async function lock(
+  key: Bytes,
+  plaintext: Bytes,
+  bound: Bytes,
+  iv: Bytes = random(12),
+): Promise<Locked> {
   const algorithm = { name: "AES-GCM", iv, additionalData: bound };
   const sealed = await subtle().encrypt(algorithm, await aesKey(key), plaintext);
   return { iv: toBase64(iv), ciphertext: toBase64(new Uint8Array(sealed)) };
@@ -38,14 +43,20 @@ export async function lock(key: Bytes, plaintext: Bytes, bound: Bytes, iv: Bytes
 /** Decrypt with AES-256-GCM. A wrong key or a changed context fails. */
 export async function unlock(key: Bytes, locked: Locked, bound: Bytes): Promise<Bytes> {
   const algorithm = { name: "AES-GCM", iv: fromBase64(locked.iv), additionalData: bound };
-  const opened = await subtle().decrypt(algorithm, await aesKey(key), fromBase64(locked.ciphertext));
+  const opened = await subtle().decrypt(
+    algorithm,
+    await aesKey(key),
+    fromBase64(locked.ciphertext),
+  );
   return new Uint8Array(opened);
 }
 
 /** Derive 32 bytes with HKDF and SHA-256. */
 export async function hkdf(secret: Bytes, salt: Bytes, info: Bytes): Promise<Bytes> {
   const key = await subtle().importKey("raw", secret, "HKDF", false, ["deriveBits"]);
-  return new Uint8Array(await subtle().deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, key, 256));
+  return new Uint8Array(
+    await subtle().deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, key, 256),
+  );
 }
 
 /** Hash with SHA-256. */
@@ -55,7 +66,9 @@ export async function sha256(value: Bytes): Promise<Bytes> {
 
 /** Authenticate with HMAC and SHA-256. */
 export async function hmac(secret: Bytes, value: Bytes): Promise<Bytes> {
-  const key = await subtle().importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const key = await subtle().importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, [
+    "sign",
+  ]);
   return new Uint8Array(await subtle().sign("HMAC", key, value));
 }
 
@@ -75,7 +88,9 @@ export async function newKeyPair(): Promise<KeyPair> {
 }
 
 async function agree(privateKey: string, publicKey: string): Promise<Bytes> {
-  const own = await subtle().importKey("pkcs8", fromBase64(privateKey), CURVE, false, ["deriveBits"]);
+  const own = await subtle().importKey("pkcs8", fromBase64(privateKey), CURVE, false, [
+    "deriveBits",
+  ]);
   const other = await subtle().importKey("raw", fromBase64(publicKey), CURVE, false, []);
   return new Uint8Array(await subtle().deriveBits({ name: "ECDH", public: other }, own, 256));
 }
@@ -87,7 +102,12 @@ interface Once {
 }
 
 /** Seal a message so that only the owner of a public key can read it. */
-export async function seal(receiver: string, plaintext: Bytes, bound: Bytes, once?: Once): Promise<Sealed> {
+export async function seal(
+  receiver: string,
+  plaintext: Bytes,
+  bound: Bytes,
+  once?: Once,
+): Promise<Sealed> {
   const own = once?.pair ?? (await newKeyPair());
   const salt = concat(fromBase64(own.publicKey), fromBase64(receiver));
   const key = await hkdf(await agree(own.privateKey, receiver), salt, bound);

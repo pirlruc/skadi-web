@@ -15,9 +15,15 @@ export interface Opened {
   failed: string[];
 }
 
-async function openOne(key: KeyPair, envelope: Schemas["EnvelopeBody"] | undefined, row: Enrollment): Promise<Opened> {
+async function openOne(
+  key: KeyPair,
+  envelope: Schemas["EnvelopeBody"] | undefined,
+  row: Enrollment,
+): Promise<Opened> {
   try {
-    return envelope ? { rows: [{ row, profile: await openEnvelope(key, envelope) }], failed: [] } : { rows: [], failed: [row.alias] };
+    return envelope
+      ? { rows: [{ row, profile: await openEnvelope(key, envelope) }], failed: [] }
+      : { rows: [], failed: [row.alias] };
   } catch {
     // The envelope was changed, or it was sealed for another key. The page names the athlete.
     return { rows: [], failed: [row.alias] };
@@ -25,11 +31,31 @@ async function openOne(key: KeyPair, envelope: Schemas["EnvelopeBody"] | undefin
 }
 
 /** Fetch the envelopes of some enrollments, and decrypt them. */
-export async function openShared(api: Api, open: OpenVault, teamId: string, rows: readonly Enrollment[]): Promise<Opened> {
+export async function openShared(
+  api: Api,
+  open: OpenVault,
+  teamId: string,
+  rows: readonly Enrollment[],
+): Promise<Opened> {
   const params = { path: { team_id: teamId } };
-  const key = await openTeamKey(open, teamId, await ask(api.GET("/api/v1/teams/{team_id}/key", { params })));
+  const key = await openTeamKey(
+    open,
+    teamId,
+    await ask(api.GET("/api/v1/teams/{team_id}/key", { params })),
+  );
   const body = { enrollment_ids: rows.map((row) => row.id) };
   const envelopes = await ask(api.POST("/api/v1/teams/{team_id}/envelopes/open", { params, body }));
-  const opened = await Promise.all(rows.map((row) => openOne(key, envelopes.find((item) => item.athlete_id === row.user_id), row)));
-  return { rows: opened.flatMap((item) => item.rows), failed: opened.flatMap((item) => item.failed) };
+  const opened = await Promise.all(
+    rows.map((row) =>
+      openOne(
+        key,
+        envelopes.find((item) => item.athlete_id === row.user_id),
+        row,
+      ),
+    ),
+  );
+  return {
+    rows: opened.flatMap((item) => item.rows),
+    failed: opened.flatMap((item) => item.failed),
+  };
 }

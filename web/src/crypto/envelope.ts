@@ -1,7 +1,18 @@
 /** Team keys and the envelopes that only a team can open. */
 
 import type { components } from "../api/schema.d.ts";
-import { canonical, concat, context, fromBase64, instant, prefix, text, toBase64, utf8, type Bytes } from "./bytes.ts";
+import {
+  canonical,
+  concat,
+  context,
+  fromBase64,
+  instant,
+  prefix,
+  text,
+  toBase64,
+  utf8,
+  type Bytes,
+} from "./bytes.ts";
 import { newKeyPair, seal, sha256, unseal, type KeyPair, type Sealed } from "./primitives.ts";
 import type { FieldName, Profile } from "./vault.ts";
 
@@ -76,8 +87,14 @@ export async function sealEnvelope(
   address: Omit<Address, "fields"> & { fields: FieldName[] },
   profile: Profile,
 ): Promise<Envelope> {
-  const chosen: Profile = Object.fromEntries(address.fields.map((name) => [name, profile[name] ?? ""]));
-  const full = { ...address, fields: [...address.fields].sort(), expires_at: instant(address.expires_at) };
+  const chosen: Profile = Object.fromEntries(
+    address.fields.map((name) => [name, profile[name] ?? ""]),
+  );
+  const full = {
+    ...address,
+    fields: [...address.fields].sort(),
+    expires_at: instant(address.expires_at),
+  };
   return { ...full, sealed: await seal(teamPublicKey, padded(chosen), envelopeContext(full)) };
 }
 

@@ -28,9 +28,13 @@ async function readXlsx(file: Blob): Promise<Table> {
 /** Turn a list of objects into a table with a header. */
 function readJson(text: string): Table {
   const parsed: unknown = JSON.parse(text);
-  const items = (Array.isArray(parsed) ? parsed : []).filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null);
+  const items = (Array.isArray(parsed) ? parsed : []).filter(
+    (item): item is Record<string, unknown> => typeof item === "object" && item !== null,
+  );
   const keys = [...new Set(items.flatMap((item) => Object.keys(item)))];
-  return items.length > 0 ? [keys, ...items.map((item) => keys.map((key) => cellText(item[key])))] : [];
+  return items.length > 0
+    ? [keys, ...items.map((item) => keys.map((key) => cellText(item[key])))]
+    : [];
 }
 
 /** Read text as UTF-8, or as the older encoding that spreadsheets still write. */
@@ -54,7 +58,9 @@ export async function readTable(file: File): Promise<Table> {
   const kind = file.name.split(".").at(-1)?.toLowerCase() ?? "";
   const read = READERS[kind] ?? (async (blob: Blob) => readCsv(await readText(blob)));
   const table = await read(file).catch(() => {
-    throw new Error("Não foi possível ler este ficheiro. Confirma o formato, ou copia a tabela e cola-a.");
+    throw new Error(
+      "Não foi possível ler este ficheiro. Confirma o formato, ou copia a tabela e cola-a.",
+    );
   });
   if (table.length === 0) {
     throw new Error("Este ficheiro não tem linhas com dados.");
