@@ -27,6 +27,7 @@ type Wrap = Schemas["Wrap"];
 export const MIN_PASSPHRASE = 12;
 const MEMORY_KIB = 65_536;
 const PASSES = 3;
+const MAX_LANES = 16;
 
 /** Derive the key that wraps the vault key. */
 export async function wrappingKey(passphrase: string, kdf: VaultDocument["kdf"]): Promise<Bytes> {
@@ -34,7 +35,9 @@ export async function wrappingKey(passphrase: string, kdf: VaultDocument["kdf"])
     kdf.memory_kib >= MEMORY_KIB &&
     kdf.memory_kib <= 1_048_576 &&
     kdf.passes >= PASSES &&
-    kdf.passes <= 10;
+    kdf.passes <= 10 &&
+    kdf.lanes >= 1 &&
+    kdf.lanes <= MAX_LANES;
   if (kdf.name !== "argon2id" || !enough) {
     throw new Error("these derivation parameters are not allowed");
   }

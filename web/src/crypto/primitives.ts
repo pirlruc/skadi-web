@@ -87,12 +87,87 @@ export async function newKeyPair(): Promise<KeyPair> {
   return { publicKey: toBase64(publicKey), privateKey: toBase64(privateKey) };
 }
 
+/** The bytes of a PKCS #8 key that come before the private scalar of a P-256 key without a public key. */
+const BARE_HEAD = Uint8Array.from([
+  0x30, 0x41, 0x02, 0x01, 0x00, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01,
+  0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x04, 0x27, 0x30, 0x25, 0x02, 0x01,
+  0x01, 0x04, 0x20,
+]);
+const SCALAR_BYTES = 32;
+
+/** Read the length of a DER element, and the number of bytes that hold it. */
+function lengthAt(bytes: Bytes, at: number): { length: number; size: number } {
+  const first = bytes[at] ?? 0;
+  const size = first < 0x80 ? 0 : first & 0x7f;
+  if (size > 2) {
+    throw new Error("not a private key");
+  }
+  const digits = Array.from(bytes.slice(at + 1, at + 1 + size));
+  return { length: size === 0 ? first : digits.reduce((sum, digit) => sum * 256 + digit, 0), size };
+}
+
+/** Read one DER element at `at`: its tag, and where its content starts and ends. */
+function element(bytes: Bytes, at: number): { tag: number; start: number; end: number } {
+  const { length, size } = lengthAt(bytes, at + 1);
+  const start = at + 2 + size;
+  if (at + 1 >= bytes.length || start + length > bytes.length) {
+    throw new Error("not a private key");
+  }
+  return { tag: bytes[at] ?? 0, start, end: start + length };
+}
+
+/** Return the private scalar of a PKCS #8 key. The public key that may follow it is never read. */
+function scalarOf(privateKey: Bytes): Bytes {
+  const info = element(privateKey, 0);
+  const version = element(privateKey, info.start);
+  const algorithm = element(privateKey, version.end);
+  const wrapped = element(privateKey, algorithm.end);
+  const inner = element(privateKey, wrapped.start);
+  const innerVersion = element(privateKey, inner.start);
+  const scalar = element(privateKey, innerVersion.end);
+  const shape = [info.tag, wrapped.tag, inner.tag, scalar.tag].join();
+  if (shape !== "48,4,48,4" || scalar.end - scalar.start !== SCALAR_BYTES) {
+    throw new Error("not a P-256 private key");
+  }
+  return privateKey.slice(scalar.start, scalar.end);
+}
+
+/** Rewrite a private key without its public key, so that the platform derives the public key. */
+function bare(privateKey: string): Bytes {
+  return concat(BARE_HEAD, scalarOf(fromBase64(privateKey)));
+}
+
 async function agree(privateKey: string, publicKey: string): Promise<Bytes> {
-  const own = await subtle().importKey("pkcs8", fromBase64(privateKey), CURVE, false, [
-    "deriveBits",
-  ]);
+  const own = await subtle().importKey("pkcs8", bare(privateKey), CURVE, false, ["deriveBits"]);
   const other = await subtle().importKey("raw", fromBase64(publicKey), CURVE, false, []);
   return new Uint8Array(await subtle().deriveBits({ name: "ECDH", public: other }, own, 256));
+}
+
+/** Derive the public key of a private key. The public key stored in the file is not trusted. */
+export async function publicKeyOf(privateKey: string): Promise<string> {
+  const own = await subtle().importKey("pkcs8", bare(privateKey), CURVE, true, ["deriveBits"]);
+  const { x, y } = await subtle().exportKey("jwk", own);
+  if (!x || !y) {
+    throw new Error("not a P-256 private key");
+  }
+  return toBase64(concat(Uint8Array.of(4), fromBase64(x), fromBase64(y)));
+}
+
+function same(left: Bytes, right: Bytes): boolean {
+  return left.length === right.length && left.every((byte, index) => byte === right[index]);
+}
+
+/** Whether a private key belongs to a public key: the derived point is the listed one, and a fresh pair agrees. */
+export async function holds(privateKey: string, publicKey: string): Promise<boolean> {
+  try {
+    if (!same(fromBase64(await publicKeyOf(privateKey)), fromBase64(publicKey))) {
+      return false;
+    }
+    const fresh = await newKeyPair();
+    return same(await agree(privateKey, fresh.publicKey), await agree(fresh.privateKey, publicKey));
+  } catch {
+    return false;
+  }
 }
 
 /** Known values for a test. Real messages use neither twice. */

@@ -17,10 +17,11 @@ function secretOf(credential: Credential | null): PasskeySecret {
   if (!found || !first) {
     throw new Error("Esta chave de acesso não consegue abrir o cofre. Usa a frase-passe.");
   }
+  // A view into a larger buffer has its own offset and length.
   const bytes =
     first instanceof ArrayBuffer
       ? new Uint8Array(first)
-      : new Uint8Array(first.buffer as ArrayBuffer);
+      : new Uint8Array(first.buffer as ArrayBuffer, first.byteOffset, first.byteLength);
   return { credentialId: toBase64(new Uint8Array(found.rawId)), prf: new Uint8Array(bytes) };
 }
 

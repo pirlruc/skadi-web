@@ -7,6 +7,7 @@ import { count } from "../../labels.ts";
 import type { OpenVault } from "../../vault/content.ts";
 import { openShared, type Opened } from "../../vault/openShared.ts";
 import { useAction, useServices } from "../context.tsx";
+import { useRaceId } from "../race/RacePage.tsx";
 import { download } from "../parts/download.ts";
 import { Action } from "../parts/Form.tsx";
 import { Section, Wide } from "../parts/Page.tsx";
@@ -34,8 +35,9 @@ export function SharedData({ rows }: { rows: readonly Enrollment[] }) {
 function Opener({ rows, open }: { rows: readonly Enrollment[]; open: OpenVault }) {
   const { api } = useServices();
   const team = useTeam();
+  const raceId = useRaceId();
   const [opened, setOpened] = useState<Opened | null>(null);
-  const read = useAction(() => openShared(api, open, team.id, rows), setOpened);
+  const read = useAction(() => openShared(api, open, team.id, raceId, rows), setOpened);
   if (!opened) {
     return (
       <div className="space-y-3">
