@@ -13,7 +13,7 @@ import {
   parseTime,
   toLocalInput,
 } from "./format.ts";
-import { changeName, raceTone, reputation, statusTone } from "./labels.ts";
+import { changeName, raceTone, reputation, statusTone, auditAction } from "./labels.ts";
 import { priceNow, teamShare } from "./pricing.ts";
 import { pointsOf, rank, totalOf, withWeights } from "./ranking.ts";
 import { courseOf } from "./resultEntry.ts";
@@ -199,4 +199,9 @@ test("a share on sign-up ends 72 hours after the deadline, and within 30 days", 
     ],
     [72, 168, 720, 72],
   );
+});
+
+test("an audit action that the app does not know yet still reads", () => {
+  assert.match(auditAction("merged"), /juntada a outra/);
+  assert.equal(auditAction("something_new"), "houve uma alteração (something_new)");
 });

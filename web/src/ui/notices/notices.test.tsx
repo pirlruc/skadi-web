@@ -151,3 +151,18 @@ test("the calendar address is created, copied, changed, and switched off", async
   assert.ok(screen.getByRole("button", { name: "Criar endereço" }));
   assert.equal(app.sent("POST /me/notices/calendar").length, 2);
 });
+
+test("a notice of a kind that this app does not know yet shows its text and opens the race", async () => {
+  const merged = {
+    ...notice,
+    kind: "race_merged",
+    text: "Trail foi juntada a outra corrida igual.",
+  };
+  const app = await open("/avisos", {
+    "GET /me/notices": { unread: 1, items: [merged] },
+    [settings]: channels,
+  });
+  const link = (await see(merged.text)).closest("a");
+  assert.equal(link?.getAttribute("href"), `${teamPath}/provas/${ids.race}`);
+  assert.ok(app);
+});

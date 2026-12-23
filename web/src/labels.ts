@@ -161,3 +161,21 @@ export const ROAD_DISTANCES: Names = {
   HM: "Meia maratona",
   M: "Maratona",
 };
+
+const AUDIT_ACTIONS: Readonly<Record<string, string>> = {
+  requested: "pediu os teus dados",
+  shared: "partilhaste dados",
+  opened: "abriu os teus dados",
+  exported: "exportou os teus dados para um ficheiro",
+  revoked: "a partilha foi retirada",
+  enrolled: "a inscrição ficou feita, e a partilha foi apagada",
+  expired: "a partilha chegou ao fim do prazo e foi apagada",
+  rekeyed: "a chave da equipa mudou, e a partilha foi apagada",
+  refused: "recusaste um pedido",
+  merged: "a prova foi juntada a outra, e a partilha foi apagada",
+};
+
+/** Say in Portuguese what an entry of the access log means. A code that this app does not know yet still reads. */
+export function auditAction(code: string): string {
+  return AUDIT_ACTIONS[code] ?? `houve uma alteração (${code})`;
+}
