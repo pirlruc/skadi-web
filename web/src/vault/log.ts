@@ -2,7 +2,7 @@
 
 import { ask, type Api } from "../api/client.ts";
 import { continues } from "../crypto/audit.ts";
-import type { AuditCopy } from "./content.ts";
+import { windowed, type AuditCopy } from "./content.ts";
 
 /** The log after a read. With `broken`, the server no longer tells the same story. */
 export interface LogState {
@@ -23,7 +23,11 @@ export async function readLog(api: Api, copy: AuditCopy): Promise<LogState> {
     if (!head) {
       return { copy: state, fresh: state.sequence - copy.sequence, broken: true };
     }
-    state = { ...head, public_key: page.public_key, lines: [...state.lines, ...page.items] };
+    state = windowed({
+      ...head,
+      public_key: page.public_key,
+      lines: [...state.lines, ...page.items],
+    });
     if (!page.more) {
       return { copy: state, fresh: state.sequence - copy.sequence, broken: false };
     }

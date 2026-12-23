@@ -155,13 +155,3 @@ export function expiring(profile: Profile, today: string): Expiry[] {
       : [];
   });
 }
-
-/** Return the first day on which a document needs attention. */
-export function remindFrom(profile: Profile): string | null {
-  const days = [profile.license_expiry, profile.medical_expiry]
-    .filter((day): day is string => Boolean(day))
-    .sort();
-  return days[0]
-    ? new Date(Date.parse(days[0]) - NOTICE_DAYS * DAY).toISOString().slice(0, 10)
-    : null;
-}

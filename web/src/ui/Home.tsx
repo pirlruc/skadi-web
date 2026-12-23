@@ -16,7 +16,7 @@ import { useVault } from "./vault/VaultProvider.tsx";
 
 /** Documents of the vault that end soon. A closed vault only says that there is one. */
 export function ExpiryAlert() {
-  const { open, stored } = useVault();
+  const { open } = useVault();
   const now = today();
   if (open) {
     const ending = expiring(open.content.profile, now);
@@ -33,14 +33,8 @@ export function ExpiryAlert() {
       </Message>
     ) : null;
   }
-  return stored?.remindFrom && stored.remindFrom <= now ? (
-    <Message tone="warn">
-      <p>Um documento do teu cofre está a chegar ao fim da validade.</p>
-      <Link to="/cofre" className="font-semibold underline">
-        Abrir o cofre
-      </Link>
-    </Message>
-  ) : null;
+  // The dates are in the vault, so a closed vault says nothing about them.
+  return null;
 }
 
 /** Questions of teams that wait for an answer. */

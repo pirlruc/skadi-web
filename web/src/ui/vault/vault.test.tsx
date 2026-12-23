@@ -11,7 +11,6 @@ import {
   fill,
   open,
   press,
-  Reply,
   section,
   see,
   settle,
@@ -19,7 +18,14 @@ import {
   type Routes,
 } from "../../test/app.tsx";
 import { ids, inDays, race } from "../../test/data.ts";
-import { PHRASE, PROFILE, serverVault, teamKeyFor, vaultOf } from "../../test/people.ts";
+import {
+  PHRASE,
+  PROFILE,
+  serverVault,
+  teamKeyFor,
+  vaultOf,
+  vaultRoutes,
+} from "../../test/people.ts";
 import { openWithPassphrase } from "../../vault/content.ts";
 import { vaultFile } from "../../vault/file.ts";
 import { forgetVault, readVault, writeVault } from "../../vault/store.ts";
@@ -27,22 +33,6 @@ import { forgetVault, readVault, writeVault } from "../../vault/store.ts";
 type VaultBody = Schemas["VaultBody"];
 
 afterEach(() => forgetVault(ids.ana));
-
-/** Keep the vault as the server does. */
-function vaultRoutes(first: Schemas["VaultView"] | null): Routes {
-  let held = first;
-  return {
-    "GET /me/vault": () => held,
-    "PUT /me/vault": ({ body }: { body: unknown }) => {
-      const sent = body as VaultBody;
-      if (sent.based_on !== (held?.revision ?? 0)) {
-        return new Reply(409, "vault_changed", "O cofre mudou noutro dispositivo.");
-      }
-      held = { ...sent, backup: sent.backup ?? null, updated_at: inDays(0) };
-      return held;
-    },
-  };
-}
 
 async function unlock(): Promise<void> {
   fill({ "Frase-passe do cofre": PHRASE });
@@ -255,7 +245,6 @@ test("a copy without a connection still opens, and an old one warns", async () =
     document: vault.document,
     synced: vault.document.revision,
     backup: false,
-    remindFrom: "2020-01-01",
   });
   await open("/cofre", { "GET /me/vault": () => Promise.reject(new Error("down")) });
   await unlock();

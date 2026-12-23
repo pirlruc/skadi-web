@@ -11,6 +11,7 @@ export const ids = {
   long: "00000000-0000-4000-8000-0000000000d2",
   enrollment: "00000000-0000-4000-8000-0000000000e1",
   other: "00000000-0000-4000-8000-0000000000f1",
+  third: "00000000-0000-4000-8000-0000000000f2",
 } as const;
 
 export const teamPath = `/equipas/${ids.team}`;

@@ -76,8 +76,9 @@ function TrustNotice({
   onAccept,
 }: {
   team: TeamTrust;
-  accepted: boolean;
-  onAccept: (value: boolean) => void;
+  /** The fingerprint that the person confirmed. */
+  accepted: string | null;
+  onAccept: (print: string | null) => void;
 }) {
   return (
     <div className="space-y-2">
@@ -101,8 +102,8 @@ function TrustNotice({
           </p>
           <Check
             label="Confirmei o código com a equipa"
-            checked={accepted}
-            onChange={(event) => onAccept(event.target.checked)}
+            checked={accepted === team.fingerprint}
+            onChange={(event) => onAccept(event.target.checked ? team.fingerprint : null)}
           />
         </Message>
       ) : null}
@@ -117,9 +118,11 @@ export function useShare(open: OpenVault, teamId: string, wanted: readonly Field
   const trust = useTeamTrust(open, teamId);
   const known = new Set(filled(open.content.profile));
   const [chosen, setChosen] = useState(() => new Set(wanted.filter((name) => known.has(name))));
-  const [accepted, setAccepted] = useState(false);
+  // The tick belongs to one fingerprint. A key that changes again needs a new one.
+  const [accepted, setAccepted] = useState<string | null>(null);
   const team = trust.data ?? null;
-  const ready = team !== null && chosen.size > 0 && (team.trust !== "changed" || accepted);
+  const ready =
+    team !== null && chosen.size > 0 && (team.trust !== "changed" || accepted === team.fingerprint);
 
   const send = async (target: Omit<Target, "teamId" | "fields">) => {
     if (!team || !ready) {

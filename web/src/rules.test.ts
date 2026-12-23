@@ -19,7 +19,7 @@ import { pointsOf, rank, totalOf, withWeights } from "./ranking.ts";
 import { courseOf } from "./resultEntry.ts";
 import { cards, race, ranking, scoring } from "./test/data.ts";
 import { safeHref } from "./urls.ts";
-import { expiring, problems, remindFrom, validTaxNumber } from "./vault/fields.ts";
+import { expiring, problems, validTaxNumber } from "./vault/fields.ts";
 import { signupExpiry } from "./vault/share.ts";
 
 test("times are read in every usual form", () => {
@@ -183,10 +183,6 @@ test("documents are checked, and a warning comes 30 days before their end", () =
       (item) => [item.name, item.expired],
     ),
     [["license_expiry", true]],
-  );
-  assert.deepEqual(
-    [remindFrom({}), remindFrom({ medical_expiry: "2027-03-31" })],
-    [null, "2027-03-01"],
   );
 });
 

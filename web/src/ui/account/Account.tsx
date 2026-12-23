@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
 
 import { ask } from "../../api/client.ts";
 import { formatMoment } from "../../format.ts";
@@ -13,12 +13,37 @@ import { useMe } from "../session.tsx";
 import { useVault } from "../vault/VaultProvider.tsx";
 import { Alias, NewPassword } from "./SignUp.tsx";
 
+/**
+ * Lock the vault and drop every answer that was read, which a sign-out and a deleted account both need.
+ * `signedOut` also says that nobody is signed in, so the sign-in page opens.
+ */
+function useWipe() {
+  const { lock } = useVault();
+  const client = useQueryClient();
+  const wipe = useCallback(() => {
+    lock();
+    client.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
+  }, [client, lock]);
+  const signedOut = useCallback(() => client.setQueryData(["me"], null), [client]);
+  return { wipe, signedOut };
+}
+
 /** The account: name, names in results, password, devices, and the way out. */
 export function Account() {
   const me = useMe();
   const { api } = useServices();
-  const { lock } = useVault();
-  const leave = useAction(() => ask(api.POST("/api/v1/auth/logout")), lock);
+  const { wipe, signedOut } = useWipe();
+  const leave = useAction(
+    async () => {
+      // The vault locks and the answers go even when the request fails.
+      try {
+        await ask(api.POST("/api/v1/auth/logout"));
+      } finally {
+        wipe();
+      }
+    },
+    () => signedOut(),
+  );
   return (
     <Page
       title="Conta"
@@ -179,13 +204,18 @@ function Devices() {
 function Farewell() {
   const { api } = useServices();
   const { id } = useMe();
+  const { wipe, signedOut } = useWipe();
   const [sure, setSure] = useState(false);
-  const remove = useAction(async (form: FormData) => {
-    await ask(
-      api.POST("/api/v1/auth/me/delete", { body: { password: String(form.get("password")) } }),
-    );
-    await forgetVault(id);
-  });
+  const remove = useAction(
+    async (form: FormData) => {
+      await ask(
+        api.POST("/api/v1/auth/me/delete", { body: { password: String(form.get("password")) } }),
+      );
+      await forgetVault(id);
+      wipe();
+    },
+    () => signedOut(),
+  );
   return (
     <Section
       title="Apagar a conta"

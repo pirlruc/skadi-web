@@ -11,17 +11,35 @@ export interface Copies {
   server: ServerVault;
 }
 
-/** Choose the newest copy that this device can open. */
-export function newest({ stored, server }: Copies): StoredVault | null {
-  if (server?.backup && (!stored || server.revision > stored.synced)) {
-    return {
-      document: server.backup,
-      synced: server.revision,
-      backup: true,
-      remindFrom: stored?.remindFrom ?? null,
-    };
+/** The copy that opens, and whether the server offered a backup that goes back in time. */
+export interface Choice {
+  vault: StoredVault | null;
+  rollback: boolean;
+}
+
+/**
+ * Choose the copy (protocol 7.6). A backup replaces the copy of this device only when its revision is
+ * the one that the server reports and it is newer than the stored document.
+ */
+export function choose({ stored, server }: Copies): Choice {
+  const backup = server?.backup;
+  if (!server || !backup) {
+    return { vault: stored, rollback: false };
   }
-  return stored;
+  const offered: StoredVault = { document: backup, synced: server.revision, backup: true };
+  if (!stored) {
+    return { vault: offered, rollback: false };
+  }
+  const consistent = backup.revision === server.revision;
+  if (consistent && backup.revision > stored.document.revision) {
+    return { vault: offered, rollback: false };
+  }
+  return { vault: stored, rollback: !consistent || backup.revision < stored.document.revision };
+}
+
+/** Choose the newest copy that this device can open. */
+export function newest(copies: Copies): StoredVault | null {
+  return choose(copies).vault;
 }
 
 /** Whether another device changed the vault and left no copy to read. */

@@ -11,8 +11,6 @@ export interface StoredVault {
   synced: number;
   /** Whether the server keeps an encrypted copy. */
   backup: boolean;
-  /** Day from which to remind about a document that ends. It never leaves this device. */
-  remindFrom: string | null;
 }
 
 interface Schema extends DBSchema {
@@ -40,7 +38,17 @@ async function withDatabase<T>(
 
 /** Read the vault of an account. */
 export async function readVault(userId: string): Promise<StoredVault | null> {
-  return (await withDatabase((db) => db.get("vaults", userId))) ?? null;
+  return withDatabase(async (db) => {
+    const found = await db.get("vaults", userId);
+    if (found && "remindFrom" in found) {
+      // Before 1.1 a plain date was kept here. It lives in the vault now.
+      const { document, synced, backup } = found;
+      const clean = { document, synced, backup };
+      await db.put("vaults", clean, userId);
+      return clean;
+    }
+    return found ?? null;
+  });
 }
 
 /** Write the vault of an account, and ask the browser to keep it. */

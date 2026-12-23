@@ -6,7 +6,8 @@ import type { Schemas } from "../api/client.ts";
 import type { FieldName, Profile } from "../crypto/vault.ts";
 import { createVault, withContent, type Content, type OpenVault } from "../vault/content.ts";
 import { filled } from "../vault/fields.ts";
-import { ids } from "./data.ts";
+import { Reply, type Routes } from "./app.tsx";
+import { ids, inDays } from "./data.ts";
 
 export const PHRASE = "cinco palavras bem soltas";
 
@@ -58,6 +59,22 @@ export async function teamKeyFor(
       usable: true,
       own_wrap,
       admins: [{ user_id: admin.id, alias: "Ana", public_key: admin.publicKey, has_key: true }],
+    },
+  };
+}
+
+/** Keep the vault as the server does. */
+export function vaultRoutes(first: Schemas["VaultView"] | null): Routes {
+  let held = first;
+  return {
+    "GET /me/vault": () => held,
+    "PUT /me/vault": ({ body }: { body: unknown }) => {
+      const sent = body as Schemas["VaultBody"];
+      if (sent.based_on !== (held?.revision ?? 0)) {
+        return new Reply(409, "vault_changed", "O cofre mudou noutro dispositivo.");
+      }
+      held = { ...sent, backup: sent.backup ?? null, updated_at: inDays(0) };
+      return held;
     },
   };
 }

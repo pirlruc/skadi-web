@@ -19,12 +19,21 @@ import {
 /** `ask` waits for a question. `signup` shares when the athlete signs up. */
 export type Consent = "ask" | "signup";
 
-/** The own copy of the access log. */
+/** The own copy of the access log: the head of the chain, and a recent window of its lines. */
 export interface AuditCopy {
   public_key: string;
   sequence: number;
   hash: string;
   lines: AuditLine[];
+}
+
+/** How many lines of the access log the vault keeps. The head of the chain is always kept. */
+const AUDIT_WINDOW = 200;
+
+/** A user key that this vault knows. `compared` is true once the person confirmed its fingerprint. */
+export interface Person {
+  public_key: string;
+  compared: boolean;
 }
 
 /** The decrypted vault. It stays in memory. */
@@ -34,8 +43,10 @@ export interface Content {
   private_key: string;
   salt: string;
   consent: Consent;
-  /** Fingerprints that the athlete accepted, by team. */
+  /** Fingerprints of the team keys that this person accepted, by team. */
   trusted: Record<string, string>;
+  /** The user keys that this vault trusts, by user id. A vault from before 1.1 has none until migrated. */
+  people?: Record<string, Person>;
   audit: AuditCopy;
 }
 
@@ -61,6 +72,7 @@ export async function createVault(userId: string, passphrase: string): Promise<O
     salt: toBase64(random(32)),
     consent: "ask",
     trusted: {},
+    people: { [userId]: { public_key: pair.publicKey, compared: true } },
     audit: { public_key: "", sequence: 0, hash: NO_HASH, lines: [] },
   };
   const { kdf, wrap } = await passphraseWrap(userId, passphrase, key);
@@ -134,6 +146,13 @@ export async function withPasskey(
   return next(open, {
     wraps: [...open.document.wraps.filter((item) => item.method !== "passkey"), wrap],
   });
+}
+
+/** Keep the head of the chain and the last lines. The chain is checked from the head, not from the lines. */
+export function windowed(copy: AuditCopy): AuditCopy {
+  return copy.lines.length > AUDIT_WINDOW
+    ? { ...copy, lines: copy.lines.slice(-AUDIT_WINDOW) }
+    : copy;
 }
 
 /** Number a local vault after the one on the server, to replace it. */

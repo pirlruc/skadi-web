@@ -1,6 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
 
+import { userFingerprint } from "../../crypto/envelope.ts";
 import { formatDay, today } from "../../format.ts";
 import type { FieldName, Profile } from "../../crypto/vault.ts";
 import {
@@ -20,6 +22,7 @@ import { Page, Section } from "../parts/Page.tsx";
 import { Failure, Message } from "../parts/States.tsx";
 import { useMe } from "../session.tsx";
 import { NewPassphrase, readPassphrase, VaultGate } from "./Gate.tsx";
+import { Limits } from "./Limits.tsx";
 import { useVault } from "./VaultProvider.tsx";
 
 const TABS = [
@@ -30,7 +33,7 @@ const TABS = [
 
 /** The frame of the three vault pages. */
 export function VaultFrame() {
-  const { status, lock } = useVault();
+  const { status, lock, rollback } = useVault();
   return (
     <Page
       title="Cofre"
@@ -49,6 +52,13 @@ export function VaultFrame() {
           </NavLink>
         ))}
       </nav>
+      {rollback ? (
+        <Message tone="warn">
+          O servidor ofereceu uma cópia do cofre mais antiga do que a deste dispositivo. Ficou a
+          cópia deste dispositivo. Se não foste tu a repor uma versão antiga, fala com quem gere o
+          serviço.
+        </Message>
+      ) : null}
       <Outlet />
     </Page>
   );
@@ -57,17 +67,37 @@ export function VaultFrame() {
 /** The data of the vault, and how to keep it. */
 export function VaultPage() {
   return (
-    <VaultGate>
-      {(open) => (
-        <>
-          <Completeness profile={open.content.profile} />
-          <Data open={open} />
-          <ConsentChoice open={open} />
-          <Copies open={open} />
-          <Keys open={open} />
-        </>
-      )}
-    </VaultGate>
+    <>
+      <VaultGate>
+        {(open) => (
+          <>
+            <Completeness profile={open.content.profile} />
+            <Data open={open} />
+            <ConsentChoice open={open} />
+            <Copies open={open} />
+            <Keys open={open} />
+            <Identity open={open} />
+          </>
+        )}
+      </VaultGate>
+      <Limits />
+    </>
+  );
+}
+
+/** The fingerprint of the own key, which another admin compares before giving access. */
+function Identity({ open }: { open: OpenVault }) {
+  const print = useQuery({
+    queryKey: ["own-print", open.document.user_id, open.content.public_key],
+    queryFn: () => userFingerprint(open.document.user_id, open.content.public_key),
+  });
+  return (
+    <Section
+      title="A tua impressão"
+      intro="Se és administrador, outro administrador pede-te este código antes de te dar a chave da equipa. Dita-o ao telefone ou em pessoa."
+    >
+      <p className="font-mono text-lg font-semibold tracking-wide text-ink">{print.data ?? "…"}</p>
+    </Section>
   );
 }
 

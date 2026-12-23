@@ -1,7 +1,7 @@
 /** The client for every page, and the two ways pages use it: read and act. */
 
 import { QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useRef, type ReactNode } from "react";
 
 import type { Api } from "../api/client.ts";
 import { reads } from "../api/queries.ts";
@@ -30,17 +30,28 @@ export function useServices(): Services {
   return services;
 }
 
-/** Run a change, then read again what is on screen. */
+/**
+ * Run a change, then read again what is on screen. The answer goes to `done` and nowhere else, so
+ * the cache of mutations never holds what an action returned. It drops the rest when nothing watches it.
+ */
 export function useAction<Input = void, Output = unknown>(
   run: (input: Input) => Promise<Output>,
   done?: (output: Output, input: Input) => void,
 ) {
   const client = useQueryClient();
+  const answer = useRef<{ output: Output } | null>(null);
   const mutation = useMutation({
-    mutationFn: run,
-    onSuccess: async (output, input) => {
+    gcTime: 0,
+    mutationFn: async (input: Input): Promise<void> => {
+      answer.current = { output: await run(input) };
+    },
+    onSuccess: async (_, input) => {
       await client.invalidateQueries();
-      done?.(output, input);
+      const kept = answer.current;
+      answer.current = null;
+      if (kept) {
+        done?.(kept.output, input);
+      }
     },
   });
   return {

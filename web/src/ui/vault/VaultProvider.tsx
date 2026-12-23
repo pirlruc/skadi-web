@@ -20,9 +20,11 @@ import {
   openWithPassphrase,
   type OpenVault,
 } from "../../vault/content.ts";
-import { filled, remindFrom } from "../../vault/fields.ts";
+import { filled } from "../../vault/fields.ts";
+import { addPeople } from "../../vault/migrate.ts";
 import { askPasskey, passkeyOf } from "../../vault/passkey.ts";
-import { isBehind, newest, type Copies } from "../../vault/state.ts";
+import { rebase } from "../../vault/rebase.ts";
+import { choose, isBehind, newest, type Copies } from "../../vault/state.ts";
 import { readVault, writeVault, type StoredVault } from "../../vault/store.ts";
 import { useServices } from "../context.tsx";
 import { useMe } from "../session.tsx";
@@ -35,6 +37,8 @@ interface VaultState {
   stored: StoredVault | null;
   server: Schemas["VaultView"] | null;
   behind: boolean;
+  /** The server offered a backup that goes back in time, and this device kept its own copy. */
+  rollback: boolean;
   open: OpenVault | null;
   unlock: (passphrase: string) => Promise<void>;
   unlockWithPasskey: () => Promise<void>;
@@ -73,31 +77,28 @@ function statusOf(copies: Copies | undefined, open: OpenVault | null): VaultStat
   return copies.server ? "elsewhere" : "none";
 }
 
+/** Send a version to the server and keep it on this device. `basedOn` is the version the edit started from. */
 async function store(
   api: Api,
   next: OpenVault,
-  known: number,
+  basedOn: number,
   backup: boolean,
 ): Promise<OpenVault> {
-  const numbered = next.document.revision > known ? next : await after(next, known);
   const body = {
-    based_on: known,
-    revision: numbered.document.revision,
-    public_key: numbered.content.public_key,
-    checksum: await checksum(numbered),
-    filled_fields: filled(numbered.content.profile),
-    backup: backup ? numbered.document : null,
+    based_on: basedOn,
+    revision: next.document.revision,
+    public_key: next.content.public_key,
+    checksum: await checksum(next),
+    filled_fields: filled(next.content.profile),
+    backup: backup ? next.document : null,
   };
   await ask(api.PUT("/api/v1/me/vault", { body }));
-  const { revision } = numbered.document;
-  await writeVault({
-    document: numbered.document,
-    synced: revision,
-    backup,
-    remindFrom: remindFrom(numbered.content.profile),
-  });
-  return numbered;
+  await writeVault({ document: next.document, synced: next.document.revision, backup });
+  return next;
 }
+
+const isConflict = (error: unknown): boolean =>
+  error instanceof Problem && error.status === 409 && error.code === "vault_changed";
 
 function knownRevision(copies: Copies | undefined, stored: StoredVault | null): number {
   return Math.max(copies?.server?.revision ?? 0, stored?.synced ?? 0);
@@ -142,6 +143,44 @@ function useQueue() {
   }, []);
 }
 
+/** Run the edit on the newest version. When another device saved first, rebase the edit on its backup. */
+async function applyEdit(
+  api: Api,
+  held: OpenVault,
+  edit: (open: OpenVault) => Promise<OpenVault>,
+  backup: boolean,
+): Promise<OpenVault> {
+  const put = async (base: OpenVault) => {
+    const edited = await edit(base);
+    // An edit that changes nothing is not a new revision.
+    return edited === base ? base : store(api, edited, base.document.revision, backup);
+  };
+  try {
+    return await put(held);
+  } catch (error) {
+    if (!isConflict(error)) {
+      throw error;
+    }
+    return put(await rebase(api, held));
+  }
+}
+
+/** Open vaults of before 1.1 get their list of people once, and a failure writes nothing. */
+function useMigration(open: OpenVault | null, change: VaultState["change"]): void {
+  const { api } = useServices();
+  const teams = useMe().teams;
+  const tried = useRef<unknown>(null);
+  const key = open?.content.people === undefined ? open?.key : undefined;
+  useEffect(() => {
+    if (!key || tried.current === key) {
+      return;
+    }
+    // One try for each unlock. The next unlock tries again.
+    tried.current = key;
+    void change((now) => addPeople(api, now, teams)).catch(() => undefined);
+  }, [key, api, teams, change]);
+}
+
 /** Give the vault to the pages below. */
 export function VaultProvider({ children }: { children: ReactNode }) {
   const { api } = useServices();
@@ -161,12 +200,14 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   const lock = useCallback(() => {
     shown.current = false;
     setOpen(null);
+    // Nothing that a mutation was given or returned stays after the lock.
+    client.getMutationCache().clear();
     void inTurn(async () => {
       if (!shown.current) {
         held.current = null;
       }
     });
-  }, [inTurn]);
+  }, [client, inTurn]);
   useLockWhenIdle(open !== null, lock);
   const copies = query.data;
   const refetch = query.refetch;
@@ -179,24 +220,17 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       }
       return stored.document;
     };
-    const keep = async (next: OpenVault, backup?: boolean) => {
+    const backupChoice = (backup?: boolean) => {
       // An earlier change may be newer than what this page shows.
       const now = client.getQueryData<Copies>(["vault", me.id]);
-      const before = now ? newest(now) : null;
-      const saved = await store(
-        api,
-        next,
-        knownRevision(now, before),
-        backup ?? before?.backup ?? true,
-      );
-      await refetch();
-      return saved;
+      return backup ?? (now ? newest(now) : null)?.backup ?? true;
     };
     return {
       status: statusOf(copies, open),
       stored,
       server: copies?.server ?? null,
       behind: copies ? isBehind(copies) : false,
+      rollback: copies ? choose(copies).rollback : false,
       open,
       lock,
       unlock: async (passphrase) => show(await tryOpen(openWithPassphrase(document(), passphrase))),
@@ -204,13 +238,23 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         const secret = await askPasskey(passkeyOf(document()) ?? "");
         show(await openWithPasskey(document(), secret.prf));
       },
-      save: (next, backup) => inTurn(async () => show(await keep(next, backup))),
+      // A new vault replaces the one on the server on purpose, so it is numbered after it.
+      save: (next, backup) =>
+        inTurn(async () => {
+          const now = client.getQueryData<Copies>(["vault", me.id]);
+          const known = knownRevision(now, now ? newest(now) : null);
+          const numbered = next.document.revision > known ? next : await after(next, known);
+          const saved = await store(api, numbered, known, backupChoice(backup));
+          await refetch();
+          show(saved);
+        }),
       change: (edit, backup) =>
         inTurn(async () => {
           if (!held.current) {
             throw new Error("O cofre fechou-se. Abre-o e tenta outra vez.");
           }
-          held.current = await keep(await edit(held.current), backup);
+          held.current = await applyEdit(api, held.current, edit, backupChoice(backup));
+          await refetch();
           // A vault that was closed meanwhile stays closed.
           if (shown.current) {
             setOpen(held.current);
@@ -218,6 +262,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         }),
     };
   }, [api, client, copies, inTurn, lock, me.id, open, refetch, show]);
+  useMigration(open, state.change);
 
   return <VaultContext value={state}>{children}</VaultContext>;
 }

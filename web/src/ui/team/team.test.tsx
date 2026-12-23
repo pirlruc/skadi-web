@@ -3,7 +3,7 @@ import test, { afterEach } from "node:test";
 import { screen, within } from "@testing-library/react";
 
 import type { Schemas } from "../../api/client.ts";
-import { takeTeamKey } from "../../crypto/envelope.ts";
+import { fingerprint, takeTeamKey, userFingerprint } from "../../crypto/envelope.ts";
 import { newKeyPair } from "../../crypto/primitives.ts";
 import {
   control,
@@ -18,8 +18,8 @@ import {
   type Routes,
 } from "../../test/app.tsx";
 import { card, enrollment, ids, inDays, me, teamPath, terms } from "../../test/data.ts";
-import { PHRASE, teamKeyFor, vaultOf } from "../../test/people.ts";
-import { ownKeys } from "../../vault/content.ts";
+import { PHRASE, serverVault, teamKeyFor, vaultOf, vaultRoutes } from "../../test/people.ts";
+import { openWithPassphrase, ownKeys, withContent } from "../../vault/content.ts";
 import { forgetVault } from "../../vault/store.ts";
 
 afterEach(() => forgetVault(ids.ana));
@@ -121,18 +121,31 @@ test("an athlete sees the team and can leave, but reaches no admin page", async 
   await see("Página não encontrada");
 });
 
-test("the team key is created on the device, with a copy for every admin with a vault", async () => {
-  const { open: vault, server } = await vaultOf();
+test("the team key is created on the device, with a copy for the own key and the compared admins", async () => {
   const rui = await newKeyPair();
+  const eva = await newKeyPair();
+  const { open: vault } = await vaultOf();
+  const known = {
+    ...vault,
+    content: {
+      ...vault.content,
+      people: {
+        ...vault.content.people,
+        [ids.rui]: { public_key: rui.publicKey, compared: true },
+        [ids.third]: { public_key: eva.publicKey, compared: false },
+      },
+    },
+  };
   const admins = [
     { user_id: ids.ana, alias: "Ana", public_key: vault.content.public_key, has_key: false },
     { user_id: ids.rui, alias: "Rui", public_key: rui.publicKey, has_key: false },
-    { user_id: ids.other, alias: "Eva", public_key: null, has_key: false },
+    { user_id: ids.third, alias: "Eva", public_key: eva.publicKey, has_key: false },
+    { user_id: ids.other, alias: "Rita", public_key: null, has_key: false },
   ];
   const app = await open(
     `${teamPath}/membros`,
     routes({
-      "GET /me/vault": server,
+      ...vaultRoutes(serverVault(await withContent(known, {}))),
       [`GET ${T}/key`]: { ...none, admins },
       [`POST ${T}/key`]: undefined,
     }),
@@ -155,9 +168,11 @@ test("the team key is created on the device, with a copy for every admin with a 
   );
   assert.equal(taken.publicKey, body.public_key);
   assert.equal(JSON.stringify(body).includes(taken.privateKey), false);
+  // Eva was not compared, so she gets no copy, and the page says so.
+  await see(/Sem cópia da chave nova:/);
 });
 
-test("an admin with the key gives a copy to another admin, and can change it", async () => {
+test("an admin compares the key of another admin, then gives access, and can change the key", async () => {
   const { open: vault, server } = await vaultOf();
   const rui = await newKeyPair();
   const { pair, view } = await teamKeyFor({ id: ids.ana, publicKey: ownKeys(vault).publicKey });
@@ -169,7 +184,7 @@ test("an admin with the key gives a copy to another admin, and can change it", a
   const app = await open(
     `${teamPath}/membros`,
     routes({
-      "GET /me/vault": server,
+      ...vaultRoutes(server),
       [`GET ${T}/key`]: { ...view, admins },
       [`POST ${T}/key/1/wraps`]: undefined,
       [`POST ${T}/key`]: new Reply(409, "key_changed", "A chave já mudou."),
@@ -178,7 +193,12 @@ test("an admin with the key gives a copy to another admin, and can change it", a
   fill({ "Frase-passe do cofre": PHRASE });
   await press("Abrir");
   await see("Ainda não tem cofre");
-  await press("Dar acesso a Rui");
+  // The key of Rui was never compared: there is no plain "Dar acesso".
+  await see("Não confirmado");
+  assert.equal(screen.queryByRole("button", { name: "Dar acesso a Rui" }), null);
+  await press("Comparar a impressão de Rui");
+  await see(await userFingerprint(ids.rui, rui.publicKey));
+  await press("Confirmar e dar acesso a Rui");
   await until(() => assert.equal(app.sent(`POST ${T}/key/1/wraps`).length, 1));
   const [wrap] = app.sent(`POST ${T}/key/1/wraps`) as [Schemas["WrapBody"]];
   assert.equal(
@@ -192,6 +212,10 @@ test("an admin with the key gives a copy to another admin, and can change it", a
     ).privateKey,
     pair.privateKey,
   );
+  // The comparison is in the vault now.
+  const puts = app.sent("PUT /me/vault") as Schemas["VaultBody"][];
+  const saved = await openWithPassphrase(puts.at(-1)!.backup!, PHRASE);
+  assert.deepEqual(saved.content.people?.[ids.rui], { public_key: rui.publicKey, compared: true });
   await press("Trocar a chave");
   await see("A chave já mudou.");
   const stranger = await teamKeyFor({ id: ids.ana, publicKey: rui.publicKey });
@@ -200,8 +224,51 @@ test("an admin with the key gives a copy to another admin, and can change it", a
   await press("Trocar a chave");
   await until(() => assert.equal(app.sent(`POST ${T}/key`).length, 2));
   await settle();
-  await press("Dar acesso a Rui");
   await see(/não abre com este cofre/);
+});
+
+test("the fingerprint comes from the opened key, and a key that changed blocks every grant", async () => {
+  const { open: vault } = await vaultOf();
+  const own = ownKeys(vault);
+  const rui = await newKeyPair();
+  const real = await teamKeyFor({ id: ids.ana, publicKey: own.publicKey });
+  const forged = await teamKeyFor({ id: ids.ana, publicKey: own.publicKey });
+  const known = await withContent(vault, {
+    trusted: { [ids.team]: await fingerprint(ids.team, real.pair.publicKey) },
+    people: {
+      ...vault.content.people,
+      [ids.rui]: { public_key: rui.publicKey, compared: true },
+    },
+  });
+  const admins = [
+    ...forged.view.admins,
+    { user_id: ids.rui, alias: "Rui", public_key: rui.publicKey, has_key: false },
+  ];
+  const app = await open(
+    `${teamPath}/membros`,
+    routes({
+      ...vaultRoutes(serverVault(known)),
+      [`GET ${T}/key`]: { ...forged.view, admins },
+      [`POST ${T}/key/1/wraps`]: undefined,
+    }),
+  );
+  fill({ "Frase-passe do cofre": PHRASE });
+  await press("Abrir");
+  await see("A chave da equipa não é a que aceitaste.");
+  await see(await fingerprint(ids.team, forged.pair.publicKey));
+  await press("Dar acesso a Rui");
+  await see(/não é a que aceitaste/);
+  assert.deepEqual(app.sent(`POST ${T}/key/1/wraps`), []);
+  // Another key listed than the one the copy holds: the page shows the error and no print of the server.
+  const lie = { ...forged.view, admins, public_key: real.pair.publicKey };
+  app.server.table[`GET ${T}/key`] = lie;
+  await open(
+    `${teamPath}/membros`,
+    routes({ ...vaultRoutes(serverVault(known)), [`GET ${T}/key`]: lie }),
+  );
+  fill({ "Frase-passe do cofre": PHRASE });
+  await press("Abrir");
+  await see(/não é a da tua cópia/);
 });
 
 test("without a copy, an admin sees who can give one", async () => {
