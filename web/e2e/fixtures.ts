@@ -95,7 +95,7 @@ export async function expectAccessible(page: Page, where: string): Promise<void>
   expect(
     violations.map(
       ({ id, impact, nodes }) =>
-        `${id} (${impact}): ${nodes.map(({ target }) => target.join(" ")).join(", ")}`,
+        `${id} (${impact}): ${nodes.map((node) => `${node.target.join(" ")} ${node.html.slice(0, 60)} ${JSON.stringify(node.any.map((c) => c.message))}`).join(", ")}`,
     ),
     `a11y violations on ${where}`,
   ).toEqual([]);

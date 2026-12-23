@@ -107,38 +107,46 @@ test("a team takes a race from the ranking to the enrollment", async ({ browser 
     await press(admin, /^Marcar como inscritos \(1\)/);
     await expect(section(admin, "Dados partilhados")).toBeHidden();
     await athlete.goto("/cofre/partilhas");
-    await expect(athlete.getByText("Não estás a partilhar dados")).toBeVisible();
+    await expect(
+      athlete.locator("#content").getByText("Não estás a partilhar dados"),
+    ).toBeVisible();
   });
 
   await test.step("the athlete answers a question, and takes the data back", async () => {
     await athlete.goto(road);
     await press(section(athlete, "Inscrição"), "Quero ir");
-    await expect(athlete.getByText("A equipa ainda não tem os teus dados")).toBeVisible();
+    await expect(
+      athlete.locator("#content").getByText("A equipa ainda não tem os teus dados"),
+    ).toBeVisible();
     await admin.goto(`${road}/inscricoes`);
     await pickAll(admin);
     await press(admin, /^Pedir a /);
-    await expect(admin.getByText("Pedido enviado.")).toBeVisible();
+    await expect(admin.locator("#content").getByText("Pedido enviado.")).toBeVisible();
     await athlete.goto("/cofre/partilhas");
     await unlock(athlete);
     await press(athlete, "Partilhar estes campos");
-    await expect(athlete.getByText("Ainda não aberto")).toBeVisible();
+    await expect(athlete.locator("#content").getByText("Ainda não aberto")).toBeVisible();
     await press(athlete, "Retirar");
-    await expect(athlete.getByText("Não estás a partilhar dados")).toBeVisible();
+    await expect(
+      athlete.locator("#content").getByText("Não estás a partilhar dados"),
+    ).toBeVisible();
     await admin.reload();
-    await expect(admin.getByText("Sem dados")).toBeVisible();
+    await expect(admin.locator("#content").getByText("Sem dados")).toBeVisible();
   });
 
   await test.step("the athlete sees every access in a log that checks out", async () => {
     await athlete.getByRole("link", { name: "Registo de acessos" }).click();
     await expect(
-      athlete.getByText("O registo está completo e as assinaturas estão certas."),
+      athlete
+        .locator("#content")
+        .getByText("O registo está completo e as assinaturas estão certas."),
     ).toBeVisible();
     for (const line of [
       "Ana: abriu os teus dados",
       "Ana: exportou os teus dados para um ficheiro",
       "a partilha foi retirada",
     ]) {
-      await expect(athlete.getByText(line).first()).toBeVisible();
+      await expect(athlete.locator("#content").getByText(line).first()).toBeVisible();
     }
   });
 });

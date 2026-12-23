@@ -48,6 +48,8 @@ async function review(page: Page, name: string): Promise<void> {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       const where = `${name} ${width} ${colorScheme}`;
+      // The page stays where the last click left it. The bar on top hides a link of a page that is half scrolled.
+      await page.evaluate(() => window.scrollTo(0, 0));
       const wide = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
@@ -116,7 +118,7 @@ test("every page fits, is accessible, and breaks no rule of the browser", async 
     );
     await review(page, "historico-tabela");
     await press(page, /^Importar/);
-    await expect(page.getByText("Importação concluída.")).toBeVisible();
+    await expect(page.locator("#content").getByText("Importação concluída.")).toBeVisible();
     await review(page, "historico");
   });
 
@@ -130,7 +132,9 @@ test("every page fits, is accessible, and breaks no rule of the browser", async 
   await press(section(page, "A tua inscrição"), "Partilhar dados");
   await unlock(page);
   await press(section(page, "A tua inscrição"), "Partilhar");
-  await expect(page.getByText(/A equipa já pode abrir os teus dados/)).toBeVisible();
+  await expect(
+    page.locator("#content").getByText(/A equipa já pode abrir os teus dados/),
+  ).toBeVisible();
   await review(page, "prova-inscrita");
   await page.getByRole("link", { name: "Gerir inscrições" }).click();
   await press(page, "Abrir dados");
@@ -151,7 +155,7 @@ test("every page fits, is accessible, and breaks no rule of the browser", async 
   await visit("/cofre/partilhas", "partilhas", "Partilhado agora");
   await page.goto("/cofre/registo");
   await unlock(page);
-  await expect(page.getByText("O registo está completo")).toBeVisible();
+  await expect(page.locator("#content").getByText("O registo está completo")).toBeVisible();
   await review(page, "registo");
   await visit("/avisos", "avisos", "Avisos");
   await visit("/conta", "conta", "Conta");

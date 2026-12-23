@@ -14,10 +14,13 @@ const HEADERS: Record<string, string> = {
   "cross-origin-resource-policy": "same-origin",
 };
 
-function expectHardened(response: APIResponse, where: string): void {
+function expectHardened(response: APIResponse, where: string, proxied = false): void {
   const headers = response.headers();
   for (const [name, wanted] of Object.entries(HEADERS)) {
-    expect(headers[name], `${name} on ${where}`).toBe(wanted);
+    // The API sends a policy of its own, and the browser applies both. nginx adds its policy last.
+    const found = headers[name] ?? "";
+    const given = proxied ? found.split(", ") : [found];
+    expect(given.at(-1), `${name} on ${where}: ${found}`).toBe(wanted);
   }
   expect(headers["server"] ?? "", `the server names no version on ${where}`).not.toMatch(/\d/);
 }
@@ -44,7 +47,7 @@ test("the page, its assets, the worker, the API, and an unknown address carry th
 
   const health = await request.get("/api/v1/health");
   expect(health.status()).toBe(200);
-  expectHardened(health, "/api/v1/health");
+  expectHardened(health, "/api/v1/health", true);
 
   const unknown = await request.get("/no-such-page");
   expectHardened(unknown, "/no-such-page");

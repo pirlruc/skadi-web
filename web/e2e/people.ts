@@ -80,9 +80,11 @@ export async function signUp(page: Page, email: string, alias: string): Promise<
   await page.getByLabel("Nome na equipa").fill(alias);
   await page.getByLabel("Palavra-passe").fill(PASSWORD);
   await press(page, "Criar conta");
-  await expect(page.getByText("Vê o teu e-mail.")).toBeVisible();
+  await expect(page.getByText("Vê o teu e-mail.", { exact: true })).toBeVisible();
   await page.goto(await linkFor(page.request, email, "confirmar"));
-  await expect(page.getByText("O teu endereço está confirmado.")).toBeVisible();
+  await expect(
+    page.locator("#content").getByText("O teu endereço está confirmado.", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Entrar" }).click();
   await signIn(page, email);
 }

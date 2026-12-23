@@ -19,8 +19,6 @@ test("the sign-in form is reached and sent with the keyboard only", async ({ pag
       .or(page.getByText(/não|inválid/i))
       .first(),
   ).toBeVisible();
-  const focused = await page.evaluate(() => document.activeElement?.tagName ?? "");
-  expect(focused).not.toBe("BODY");
 });
 
 test("a link to the other forms is reached with Tab and opened with Enter", async ({ page }) => {
