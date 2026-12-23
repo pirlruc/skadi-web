@@ -1,5 +1,7 @@
 # nodedevops 1.10.0 (CI-034). The mutation score of the logic in web/src (NODE-TEST-005).
-# About 90 minutes, so it runs from a schedule and never from a pull request.
+# The command runner of Stryker has no per-test coverage, so every mutant runs the whole test
+# command. One job per group of modules runs only the tests of that group (`npm run mutation:<group>`),
+# and each group meets the floor. It runs from a schedule and never from a pull request.
 
 name: mutation-node
 
@@ -15,7 +17,7 @@ concurrency:
 permissions: {}
 
 jobs:
-  mutation:
+  mutation-crypto:
     permissions:
       contents: read
     uses: pirlruc/nodedevops/.github/workflows/node-mutation.yml@d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9 # 1.10.0
@@ -23,6 +25,50 @@ jobs:
       devops_ref: d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
       working_directory: web
       node_version: "24"
-      timeout_minutes: 150
+      mutation_command: npm run mutation:crypto
+      concurrency_suffix: crypto
+      timeout_minutes: 90
+    secrets:
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  mutation-vault:
+    permissions:
+      contents: read
+    uses: pirlruc/nodedevops/.github/workflows/node-mutation.yml@d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9 # 1.10.0
+    with:
+      devops_ref: d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
+      working_directory: web
+      node_version: "24"
+      mutation_command: npm run mutation:vault
+      concurrency_suffix: vault
+      timeout_minutes: 90
+    secrets:
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  mutation-logic:
+    permissions:
+      contents: read
+    uses: pirlruc/nodedevops/.github/workflows/node-mutation.yml@d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9 # 1.10.0
+    with:
+      devops_ref: d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
+      working_directory: web
+      node_version: "24"
+      mutation_command: npm run mutation:logic
+      concurrency_suffix: logic
+      timeout_minutes: 90
+    secrets:
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  mutation-fields:
+    permissions:
+      contents: read
+    uses: pirlruc/nodedevops/.github/workflows/node-mutation.yml@d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9 # 1.10.0
+    with:
+      devops_ref: d7a1d1c7e4a0ed0989b829e7fc6f5d4b9f3e5bf9
+      working_directory: web
+      node_version: "24"
+      mutation_command: npm run mutation:fields
+      concurrency_suffix: fields
+      timeout_minutes: 90
     secrets:
       guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
