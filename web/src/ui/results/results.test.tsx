@@ -149,7 +149,7 @@ test("only the rows of the team leave the browser, and a doubt goes to the athle
   fill({ Ficheiro: new File([LIST], "r.csv") }, box);
   await press("Ler tabela", box);
   await see("A lista tem 4 linhas com resultado.");
-  assert.ok(screen.getByText(/Não encontrei: Eva/));
+  assert.ok(await see(/Não encontrei: Eva/));
   const doubt = within(box).getByRole("listitem", { name: "Rui" });
   fill({ "Tenho a certeza": true }, doubt);
   fill({ "Tenho a certeza": false }, doubt);

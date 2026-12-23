@@ -16,6 +16,7 @@ import {
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
 import { useServices } from "../context.tsx";
+import { useRouteFocus } from "../parts/Live.tsx";
 import { useMaybeTeam, useMe } from "../session.tsx";
 import { useVault } from "../vault/VaultProvider.tsx";
 import { Crash } from "./Crash.tsx";
@@ -131,6 +132,7 @@ function TeamBar() {
 /** The frame of every page for somebody who signed in. */
 export function Frame() {
   const { pathname } = useLocation();
+  useRouteFocus();
   return (
     <>
       <header className="sticky top-0 z-20 border-b border-line bg-surface">
@@ -158,6 +160,7 @@ export function Frame() {
 /** The frame of the pages before signing in. */
 export function OpenFrame() {
   const { pathname } = useLocation();
+  useRouteFocus();
   return (
     <>
       <header className="border-b border-line bg-surface">
