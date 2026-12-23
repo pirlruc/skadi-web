@@ -96,3 +96,15 @@ test("an enrollment without a distance is matched against the race", async () =>
   assert.deepEqual(opened.failed, []);
   assert.equal(opened.rows.length, 1);
 });
+
+test("an envelope that was changed after it was sealed is named, not shown", async () => {
+  const { good, run } = await setup();
+  const text = good.sealed.ciphertext;
+  const broken = {
+    ...good,
+    sealed: { ...good.sealed, ciphertext: `${text[0] === "A" ? "B" : "A"}${text.slice(1)}` },
+  };
+  const { opened } = await run([broken]);
+  assert.deepEqual(opened.rows, []);
+  assert.deepEqual(opened.failed, ["Ana"]);
+});

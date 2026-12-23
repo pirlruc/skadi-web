@@ -23,6 +23,11 @@ registerHooks({
       return { format: "module", source: "", shortCircuit: true };
     }
     const loaded = nextLoad(url, context);
+    if (url.endsWith("/src/main.tsx") && loaded.source) {
+      // The bundler fills in `import.meta.env`. A test of the entry runs as a development build.
+      const code = String(loaded.source).replace("import.meta.env.PROD", "false");
+      return { ...loaded, source: mapFromLineOne(code) };
+    }
     return url.includes("/src/") && loaded.source
       ? { ...loaded, source: mapFromLineOne(String(loaded.source)) }
       : loaded;

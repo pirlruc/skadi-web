@@ -28,6 +28,7 @@ import { choose, isBehind, newest, type Copies } from "../../vault/state.ts";
 import { readVault, writeVault, type StoredVault } from "../../vault/store.ts";
 import { useServices } from "../context.tsx";
 import { useMe } from "../session.tsx";
+import { makeQueue } from "./queue.ts";
 
 const IDLE_MS = 15 * 60_000;
 
@@ -129,18 +130,8 @@ async function tryOpen(attempt: Promise<OpenVault>): Promise<OpenVault> {
   });
 }
 
-/** Run tasks one after the other. A task that fails does not stop the next one. */
 function useQueue() {
-  const last = useRef<Promise<unknown>>(Promise.resolve());
-  return useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
-    const run = last.current.then(task);
-    // The caller gets the error. The queue only waits for the end.
-    last.current = run.then(
-      () => null,
-      () => null,
-    );
-    return run;
-  }, []);
+  return useMemo(() => makeQueue(), []);
 }
 
 /** Run the edit on the newest version. When another device saved first, rebase the edit on its backup. */

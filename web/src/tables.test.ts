@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import * as fc from "fast-check";
 
 import { LIMITS, readTable, tableFile, unpackedSize } from "./files.ts";
 import { fold, likeness } from "./names.ts";
@@ -245,4 +246,24 @@ test("a file that is too big, too long, or unpacks to too much is refused", asyn
   assert.equal(unpackedSize(bomb), LIMITS.unpacked + 1);
   await assert.rejects(readTable(new File([bomb], "a.xlsx")), /Não foi possível ler/);
   assert.equal(unpackedSize(new ArrayBuffer(30)), Number.POSITIVE_INFINITY);
+});
+
+test("a table that was written is read back, for any cell that is plain text", () => {
+  // A cell starts with a letter, so nothing is made harmless, and holds what a name or a note can hold.
+  const cell = fc
+    .tuple(fc.constantFrom(..."abcxyzABCXYZ019"), fc.stringMatching(/^[a-zA-Z0-9 ;,"\n]{0,12}$/))
+    .map(([first, rest]) => `${first}${rest}`);
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 1, max: 5 }).chain((width) =>
+        fc.array(fc.array(cell, { minLength: width, maxLength: width }), {
+          minLength: 1,
+          maxLength: 6,
+        }),
+      ),
+      (table) => {
+        assert.deepEqual(readCsv(writeCsv(table)), table);
+      },
+    ),
+  );
 });
