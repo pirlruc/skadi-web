@@ -58,6 +58,8 @@ updates:
     directory: /
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    cooldown:
+      default-days: 7
     # Security updates ignore the multi-ecosystem group. One group per ecosystem.
     groups:
       security-updates:
@@ -67,6 +69,8 @@ updates:
     directory: /web
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    cooldown:
+      default-days: 7
     ignore:
       # reason: openapi-typescript 7 needs TypeScript 5, and typescript-eslint 8 needs less than 6.1.
       - dependency-name: "typescript"
@@ -82,6 +86,8 @@ updates:
     directory: /web
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
+    cooldown:
+      default-days: 7
     ignore:
       # reason: stay on the LTS version 24. Move the gates, the image, and the types together.
       - dependency-name: "node"
