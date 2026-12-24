@@ -98,6 +98,7 @@ Pinned reusable workflows: `commondevops` v6.32.0, `containerdevops` 6.26.0, `no
 
 - `SKW-011`: run the hosted axe and installable-app checks locally (CI-008, deviation of wave 2), and make the browser test stack unique per run.
 - `SKW-012`: attach the git registry to every Dependabot entry.
+- `SKW-013`: pass autocomplete to selects and give the gender field "sex" (WCAG 1.3.5).
 - Move to TypeScript 7 when `openapi-typescript` and `typescript-eslint` accept it. Then remove its
   entry under `ignore` in `.github/dependabot.yml`.
 - Move to a newer LTS of Node in one step: the gates, `web/Dockerfile`, `docker-compose.e2e.yml`, the
@@ -111,4 +112,4 @@ Pinned reusable workflows: `commondevops` v6.32.0, `containerdevops` 6.26.0, `no
 - #49 (after 1.1.0) overrides minimatch under Stryker for two advisories; no release, dev-only.
 - 1.0.1 moves to Vite 8, ESLint 10, React Router 8, jsdom 31, and knip 6.
 
-*Last updated: 2026-12-23 — mutation-node runs five groups; the vault job at concurrency 2 (hosted timeouts).*
+*Last updated: 2026-12-23 — SKW-013 (autocomplete on selects) in the backlog.*
